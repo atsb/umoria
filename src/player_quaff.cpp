@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 // Code for potions
 
@@ -153,7 +169,7 @@ static bool playerDrinkPotion(uint32_t flags, uint8_t item_type) {
                 break;
             case PotionSpellTypes::GainExperience:
                 if (py.misc.exp < config::player::PLAYER_MAX_EXP) {
-                    auto exp = (uint32_t) ((py.misc.exp / 2) + 10);
+                    auto exp = (uint32_t) ((vax_float_t(py.misc.exp) / 2.0).trunc() + 10);
                     if (exp > 100000L) {
                         exp = 100000L;
                     }
@@ -168,7 +184,7 @@ static bool playerDrinkPotion(uint32_t flags, uint8_t item_type) {
                 if (!py.flags.free_action) {
                     // paralysis must == 0, otherwise could not drink potion
                     printMessage("You fall asleep.");
-                    py.flags.paralysis += randomNumber(4) + 4;
+                    narrowAdd(py.flags.paralysis, randomNumber(4) + 4);
                     identified = true;
                 }
                 break;
@@ -177,33 +193,33 @@ static bool playerDrinkPotion(uint32_t flags, uint8_t item_type) {
                     printMessage("You are covered by a veil of darkness.");
                     identified = true;
                 }
-                py.flags.blind += randomNumber(100) + 100;
+                narrowAdd(py.flags.blind, randomNumber(100) + 100);
                 break;
             case PotionSpellTypes::Confusion:
                 if (py.flags.confused == 0) {
                     printMessage("Hey!  This is good stuff!  * Hick! *");
                     identified = true;
                 }
-                py.flags.confused += randomNumber(20) + 12;
+                narrowAdd(py.flags.confused, randomNumber(20) + 12);
                 break;
             case PotionSpellTypes::Poison:
                 if (py.flags.poisoned == 0) {
                     printMessage("You feel very sick.");
                     identified = true;
                 }
-                py.flags.poisoned += randomNumber(15) + 10;
+                narrowAdd(py.flags.poisoned, randomNumber(15) + 10);
                 break;
             case PotionSpellTypes::HasteSelf:
                 if (py.flags.fast == 0) {
                     identified = true;
                 }
-                py.flags.fast += randomNumber(25) + 15;
+                narrowAdd(py.flags.fast, randomNumber(25) + 15);
                 break;
             case PotionSpellTypes::Slowness:
                 if (py.flags.slow == 0) {
                     identified = true;
                 }
-                py.flags.slow += randomNumber(25) + 15;
+                narrowAdd(py.flags.slow, randomNumber(25) + 15);
                 break;
             case PotionSpellTypes::Dexterity:
                 if (playerStatRandomIncrease(PlayerAttr::A_DEX)) {
@@ -238,15 +254,8 @@ static bool playerDrinkPotion(uint32_t flags, uint8_t item_type) {
                     printMessage("You feel your memories fade.");
 
                     // Lose between 1/5 and 2/5 of your experience
-                    int32_t exp = py.misc.exp / 5;
-
-                    if (py.misc.exp > SHRT_MAX) {
-                        auto scale = (int32_t) (INT_MAX / py.misc.exp);
-                        exp += (randomNumber((int) scale) * py.misc.exp) / (scale * 5);
-                    } else {
-                        exp += randomNumber((int) py.misc.exp) / 5;
-                    }
-                    spellLoseEXP(exp);
+                    int32_t exp = (vax_float_t(py.misc.exp) / 5.0).trunc();
+                    spellLoseEXP(randomNumber(exp) + exp);
                     identified = true;
                 }
                 break;
@@ -264,19 +273,33 @@ static bool playerDrinkPotion(uint32_t flags, uint8_t item_type) {
                 if (py.flags.invulnerability == 0) {
                     identified = true;
                 }
-                py.flags.invulnerability += randomNumber(10) + 10;
+                narrowAdd(py.flags.invulnerability, randomNumber(10) + 10);
                 break;
             case PotionSpellTypes::Heroism:
                 if (py.flags.heroism == 0) {
                     identified = true;
                 }
+<<<<<<< Updated upstream
                 py.flags.heroism += randomNumber(25) + 25;
+=======
+                narrowAdd(py.flags.heroism, randomNumber(25) + 25);
+                if ((py.flags.status & config::player::status::PY_HERO) == 0) {
+                    playerActivateHeroism();
+                }
+>>>>>>> Stashed changes
                 break;
             case PotionSpellTypes::SuperHeroism:
                 if (py.flags.super_heroism == 0) {
                     identified = true;
                 }
+<<<<<<< Updated upstream
                 py.flags.super_heroism += randomNumber(25) + 25;
+=======
+                narrowAdd(py.flags.super_heroism, randomNumber(25) + 25);
+                if ((py.flags.status & config::player::status::PY_SHERO) == 0) {
+                    playerActivateSuperHeroism();
+                }
+>>>>>>> Stashed changes
                 break;
             case PotionSpellTypes::Boldness:
                 identified = playerRemoveFear();
@@ -288,13 +311,13 @@ static bool playerDrinkPotion(uint32_t flags, uint8_t item_type) {
                 if (py.flags.heat_resistance == 0) {
                     identified = true;
                 }
-                py.flags.heat_resistance += randomNumber(10) + 10;
+                narrowAdd(py.flags.heat_resistance, randomNumber(10) + 10);
                 break;
             case PotionSpellTypes::ResistCold:
                 if (py.flags.cold_resistance == 0) {
                     identified = true;
                 }
-                py.flags.cold_resistance += randomNumber(10) + 10;
+                narrowAdd(py.flags.cold_resistance, randomNumber(10) + 10);
                 break;
             case PotionSpellTypes::DetectInvisible:
                 if (py.flags.detect_invisible == 0) {
@@ -321,7 +344,7 @@ static bool playerDrinkPotion(uint32_t flags, uint8_t item_type) {
                     printMessage("Your eyes begin to tingle.");
                     identified = true;
                 }
-                py.flags.timed_infra += 100 + randomNumber(100);
+                narrowAdd(py.flags.timed_infra, 100 + randomNumber(100));
                 break;
             default:
                 // All cases are handled, so this should never be reached!
@@ -368,7 +391,7 @@ void quaff() {
     if (identified) {
         if (!itemSetColorlessAsIdentified(item->category_id, item->sub_category_id, item->identification)) {
             // round half-way case up
-            py.misc.exp += (item->depth_first_found + (py.misc.level >> 1)) / py.misc.level;
+            py.misc.exp += (vax_float_t(item->depth_first_found) / py.misc.level).round();
             displayCharacterExperience();
 
             itemIdentify(py.inventory[item_id], item_id);

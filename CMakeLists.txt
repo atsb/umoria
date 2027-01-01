@@ -101,6 +101,7 @@ set(
         ${source_dir}/treasure.h
         ${source_dir}/types.h
         ${source_dir}/ui.h
+        ${source_dir}/vax_ffloat.h
         ${source_dir}/version.h
         ${source_dir}/wizard.h
         ${source_dir}/config.cpp
@@ -153,6 +154,7 @@ set(
         ${source_dir}/ui.cpp
         ${source_dir}/ui_inventory.cpp
         ${source_dir}/ui_io.cpp
+        ${source_dir}/vax_ffloat.cpp
         ${source_dir}/wizard.cpp
 )
 
@@ -245,6 +247,7 @@ if(MSVC)
     add_definitions(-Dssize_t=SSIZE_T)
 endif(MSVC)
 
+<<<<<<< Updated upstream
 # This is horrible, but needed bacause `find_package()` doesn't use the
 # include/lib inside the /mingw32 or /mingw64 directories, and with
 # `ncurses-devel` installed, it won't compile.
@@ -260,11 +263,15 @@ elseif ((MSYS OR MINGW) AND NOT "$ENV{MINGW}" STREQUAL "")
 
     set(CURSES_INCLUDE_DIR "/$ENV{MINGW}/include/")
     set(CURSES_LIBRARIES "/$ENV{MINGW}/lib/libncurses.a")
+=======
+if (DEFINED CURSES_INCLUDE_DIR AND DEFINED CURSES_LIBRARIES)
+    message(STATUS "NOTE: Using user-specified Curses: ${CURSES_LIBRARIES}")
+>>>>>>> Stashed changes
 else ()
-    message(STATUS "NOTE: Configuring build for macOS/Linux release...")
+    message(STATUS "NOTE: Locating the platform Curses implementation...")
     set(CURSES_NEED_NCURSES TRUE)
     find_package(Curses REQUIRED)
 endif ()
 
-include_directories(${CURSES_INCLUDE_DIR})
+target_include_directories(umoria PRIVATE ${CURSES_INCLUDE_DIR})
 target_link_libraries(umoria ${CURSES_LIBRARIES})

@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 #include "headers.h"
 
@@ -52,7 +68,7 @@ static bool staffPlayerIsCarrying(int &item_pos_start, int &item_pos_end) {
 static bool staffPlayerCanUse(Inventory_t &item) {
     int chance = py.misc.saving_throw;
     chance += playerStatAdjustmentWisdomIntelligence(PlayerAttr::A_INT);
-    chance -= item.depth_first_found - 5;
+    chance -= item.depth_first_found + 5;
     chance += class_level_adj[py.misc.class_id][PlayerClassLevelAdj::DEVICE] * py.misc.level / 3;
 
     if (py.flags.confused > 0) {
@@ -60,7 +76,8 @@ static bool staffPlayerCanUse(Inventory_t &item) {
     }
 
     // Give everyone a slight chance
-    if (chance < config::player::PLAYER_USE_DEVICE_DIFFICULTY && randomNumber(config::player::PLAYER_USE_DEVICE_DIFFICULTY - chance + 1) == 1) {
+    if (chance < config::player::PLAYER_USE_DEVICE_DIFFICULTY &&
+        randomNumber(config::player::PLAYER_USE_DEVICE_DIFFICULTY - chance + 1) == 1) {
         chance = config::player::PLAYER_USE_DEVICE_DIFFICULTY;
     }
 
@@ -115,14 +132,16 @@ static bool staffDischarge(Inventory_t &item) {
                 identified = true;
                 spellEarthquake();
                 break;
-            case StaffSpellTypes::Summoning:
+            case StaffSpellTypes::Summoning: {
                 identified = false;
 
-                for (int i = 0; i < randomNumber(4); i++) {
+                int count = randomNumber(4);
+                for (int i = 0; i < count; i++) {
                     Coord_t coord = py.pos;
                     identified |= monsterSummon(coord, false);
                 }
                 break;
+            }
             case StaffSpellTypes::Destruction:
                 identified = true;
                 spellDestroyArea(py.pos);
@@ -150,13 +169,13 @@ static bool staffDischarge(Inventory_t &item) {
                 if (py.flags.fast == 0) {
                     identified = true;
                 }
-                py.flags.fast += randomNumber(30) + 15;
+                narrowAdd(py.flags.fast, randomNumber(30) + 15);
                 break;
             case StaffSpellTypes::Slowness:
                 if (py.flags.slow == 0) {
                     identified = true;
                 }
-                py.flags.slow += randomNumber(30) + 15;
+                narrowAdd(py.flags.slow, randomNumber(30) + 15);
                 break;
             case StaffSpellTypes::MassPolymorph:
                 identified = spellMassPolymorph();
@@ -173,7 +192,13 @@ static bool staffDischarge(Inventory_t &item) {
                 identified = spellDetectEvil();
                 break;
             case StaffSpellTypes::Curing:
-                if (playerCureBlindness() || playerCurePoison() || playerCureConfusion()) {
+                if (playerCureBlindness()) {
+                    identified = true;
+                }
+                if (playerCurePoison()) {
+                    identified = true;
+                }
+                if (playerCureConfusion()) {
                     identified = true;
                 }
                 break;
@@ -224,7 +249,7 @@ void staffUse() {
     if (identified) {
         if (!itemSetColorlessAsIdentified(item.category_id, item.sub_category_id, item.identification)) {
             // round half-way case up
-            py.misc.exp += (item.depth_first_found + (py.misc.level >> 1)) / py.misc.level;
+            py.misc.exp += (vax_float_t(item.depth_first_found) / py.misc.level).round();
 
             displayCharacterExperience();
 
@@ -407,13 +432,15 @@ void wandAim() {
     Inventory_t &item = py.inventory[item_id];
 
     int player_class_lev_adj = class_level_adj[py.misc.class_id][PlayerClassLevelAdj::DEVICE] * py.misc.level / 3;
-    int chance = py.misc.saving_throw + playerStatAdjustmentWisdomIntelligence(PlayerAttr::A_INT) - (int) item.depth_first_found + player_class_lev_adj;
+    int chance = py.misc.saving_throw + playerStatAdjustmentWisdomIntelligence(PlayerAttr::A_INT) -
+                 (int) item.depth_first_found + player_class_lev_adj;
 
     if (py.flags.confused > 0) {
         chance = chance / 2;
     }
 
-    if (chance < config::player::PLAYER_USE_DEVICE_DIFFICULTY && randomNumber(config::player::PLAYER_USE_DEVICE_DIFFICULTY - chance + 1) == 1) {
+    if (chance < config::player::PLAYER_USE_DEVICE_DIFFICULTY &&
+        randomNumber(config::player::PLAYER_USE_DEVICE_DIFFICULTY - chance + 1) == 1) {
         chance = config::player::PLAYER_USE_DEVICE_DIFFICULTY; // Give everyone a slight chance
     }
 
@@ -439,7 +466,7 @@ void wandAim() {
     if (identified) {
         if (!itemSetColorlessAsIdentified(item.category_id, item.sub_category_id, item.identification)) {
             // round half-way case up
-            py.misc.exp += (item.depth_first_found + (py.misc.level >> 1)) / py.misc.level;
+            py.misc.exp += (vax_float_t(item.depth_first_found) / py.misc.level).round();
             displayCharacterExperience();
 
             itemIdentify(py.inventory[item_id], item_id);

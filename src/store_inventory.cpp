@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 // Store: updating store inventory, pricing objects
 
@@ -62,11 +78,13 @@ int32_t storeItemValue(Inventory_t const &item) {
     if ((item.identification & config::identification::ID_DAMD) != 0) {
         // don't purchase known cursed items
         value = 0;
-    } else if ((item.category_id >= TV_BOW && item.category_id <= TV_SWORD) || (item.category_id >= TV_BOOTS && item.category_id <= TV_SOFT_ARMOR)) {
+    } else if ((item.category_id >= TV_BOW && item.category_id <= TV_SWORD) ||
+               (item.category_id >= TV_BOOTS && item.category_id <= TV_SOFT_ARMOR)) {
         value = getWeaponArmorBuyPrice(item);
     } else if (item.category_id >= TV_SLING_AMMO && item.category_id <= TV_SPIKE) {
         value = getAmmoBuyPrice(item);
-    } else if (item.category_id == TV_SCROLL1 || item.category_id == TV_SCROLL2 || item.category_id == TV_POTION1 || item.category_id == TV_POTION2) {
+    } else if (item.category_id == TV_SCROLL1 || item.category_id == TV_SCROLL2 || item.category_id == TV_POTION1 ||
+               item.category_id == TV_POTION2) {
         value = getPotionScrollBuyPrice(item);
     } else if (item.category_id == TV_FOOD) {
         value = getFoodBuyPrice(item);
@@ -132,7 +150,8 @@ static int32_t getPotionScrollBuyPrice(Inventory_t const &item) {
 }
 
 static int32_t getFoodBuyPrice(Inventory_t const &item) {
-    if (item.sub_category_id < ITEM_SINGLE_STACK_MIN + MAX_MUSHROOMS && !itemSetColorlessAsIdentified(item.category_id, item.sub_category_id, item.identification)) {
+    if (item.sub_category_id < ITEM_SINGLE_STACK_MIN + MAX_MUSHROOMS &&
+        !itemSetColorlessAsIdentified(item.category_id, item.sub_category_id, item.identification)) {
         return 1;
     }
 
@@ -165,7 +184,7 @@ static int32_t getWandStaffBuyPrice(Inventory_t const &item) {
     }
 
     if (spellItemIdentified(item)) {
-        return item.cost + (item.cost / 20) * item.misc_use;
+        return item.cost + (vax_float_t(item.cost) / 20.0).trunc() * item.misc_use;
     }
 
     return item.cost;
@@ -203,13 +222,13 @@ int32_t storeItemSellPrice(Store_t const &store, int32_t &min_price, int32_t &ma
 
     Owner_t const &owner = store_owners[store.owner_id];
 
-    price = price * race_gold_adjustments[owner.race][py.misc.race_id] / 100;
+    price += (vax_float_t(price) * race_gold_adjustments[owner.race][py.misc.race_id]).trunc();
     if (price < 1) {
         price = 1;
     }
 
-    max_price = price * owner.max_inflate / 100;
-    min_price = price * owner.min_inflate / 100;
+    max_price = (vax_float_t(price) * (vax_float_t(1) + owner.max_inflate)).trunc();
+    min_price = (vax_float_t(price) * (vax_float_t(1) + owner.min_inflate)).trunc();
 
     if (min_price > max_price) {
         min_price = max_price;
@@ -235,7 +254,8 @@ bool storeCheckPlayerItemsCount(Store_t const &store, Inventory_t const &item) {
 
         // note: items with sub_category_id of gte ITEM_SINGLE_STACK_MAX only stack
         // if their `sub_category_id`s match
-        if (store_item.category_id == item.category_id && store_item.sub_category_id == item.sub_category_id && (int) (store_item.items_count + item.items_count) < 256 &&
+        if (store_item.category_id == item.category_id && store_item.sub_category_id == item.sub_category_id &&
+            (int) (store_item.items_count + item.items_count) < 256 &&
             (item.sub_category_id < ITEM_GROUP_MIN || store_item.misc_use == item.misc_use)) {
             store_check = true;
         }
@@ -279,9 +299,10 @@ void storeCarryItem(int store_id, int &index_id, Inventory_t &item) {
 
         if (item_category == store_item.category_id) {
             if (item_sub_catagory == store_item.sub_category_id && // Adds to other item
-                item_sub_catagory >= ITEM_SINGLE_STACK_MIN && (item_sub_catagory < ITEM_GROUP_MIN || store_item.misc_use == item.misc_use)) {
+                item_sub_catagory >= ITEM_SINGLE_STACK_MIN &&
+                (item_sub_catagory < ITEM_GROUP_MIN || store_item.misc_use == item.misc_use)) {
                 index_id = item_id;
-                store_item.items_count += item_num;
+                narrowAdd(store_item.items_count, item_num);
 
                 // must set new cost for group items, do this only for items
                 // strictly greater than group_min, not for torches, this
@@ -338,7 +359,8 @@ void storeDestroyItem(int store_id, int item_id, bool only_one_of) {
         for (int i = item_id; i < store.unique_items_counter - 1; i++) {
             store.inventory[i] = store.inventory[i + 1];
         }
-        inventoryItemCopyTo(config::dungeon::objects::OBJ_NOTHING, store.inventory[store.unique_items_counter - 1].item);
+        inventoryItemCopyTo(config::dungeon::objects::OBJ_NOTHING,
+                            store.inventory[store.unique_items_counter - 1].item);
         store.inventory[store.unique_items_counter - 1].cost = 0;
         store.unique_items_counter--;
     }

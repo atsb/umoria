@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 // Handle object identification and descriptions
 // ...mostly string handling code
@@ -730,7 +746,8 @@ void itemDescription(obj_desc_t description, Inventory_t const &item, bool add_p
         auto abs_to_damage = (int) std::abs((std::intmax_t) item.to_damage);
 
         if ((item.identification & config::identification::ID_SHOW_HIT_DAM) != 0) {
-            (void) snprintf(tmp_str, MORIA_MESSAGE_SIZE, " (%c%d,%c%d)", (item.to_hit < 0) ? '-' : '+', abs_to_hit, (item.to_damage < 0) ? '-' : '+', abs_to_damage);
+            (void) snprintf(tmp_str, MORIA_MESSAGE_SIZE, " (%c%d,%c%d)", (item.to_hit < 0) ? '-' : '+', abs_to_hit,
+                            (item.to_damage < 0) ? '-' : '+', abs_to_damage);
         } else if (item.to_hit != 0) {
             (void) snprintf(tmp_str, MORIA_MESSAGE_SIZE, " (%c%d)", (item.to_hit < 0) ? '-' : '+', abs_to_hit);
         } else if (item.to_damage != 0) {
@@ -784,9 +801,11 @@ void itemDescription(obj_desc_t description, Inventory_t const &item, bool add_p
                 (void) snprintf(tmp_str, MORIA_MESSAGE_SIZE, " (%c%d)", (item.misc_use < 0) ? '-' : '+', abs_misc_use);
             } else if (misc_type == ItemMiscUse::Flags) {
                 if ((item.flags & config::treasure::flags::TR_STR) != 0u) {
-                    (void) snprintf(tmp_str, MORIA_MESSAGE_SIZE, " (%c%d to STR)", (item.misc_use < 0) ? '-' : '+', abs_misc_use);
+                    (void) snprintf(tmp_str, MORIA_MESSAGE_SIZE, " (%c%d to STR)", (item.misc_use < 0) ? '-' : '+',
+                                    abs_misc_use);
                 } else if ((item.flags & config::treasure::flags::TR_STEALTH) != 0u) {
-                    (void) snprintf(tmp_str, MORIA_MESSAGE_SIZE, " (%c%d to stealth)", (item.misc_use < 0) ? '-' : '+', abs_misc_use);
+                    (void) snprintf(tmp_str, MORIA_MESSAGE_SIZE, " (%c%d to stealth)", (item.misc_use < 0) ? '-' : '+',
+                                    abs_misc_use);
                 }
             }
         }
@@ -797,18 +816,20 @@ void itemDescription(obj_desc_t description, Inventory_t const &item, bool add_p
     if (tmp_val[0] == '&') {
         // use &tmp_val[1], so that & does not appear in output
         if (item.items_count > 1) {
-            (void) snprintf(description, MORIA_OBJ_DESC_SIZE, "%d%.*s", (unsigned int) item.items_count, (int) MORIA_OBJ_DESC_SIZE-4, &tmp_val[1]);
+            (void) snprintf(description, MORIA_OBJ_DESC_SIZE, "%d%.*s", (unsigned int) item.items_count,
+                            (int) MORIA_OBJ_DESC_SIZE - 4, &tmp_val[1]);
         } else if (item.items_count < 1) {
-            (void) snprintf(description, MORIA_OBJ_DESC_SIZE, "%s%.*s", "no more", (int) MORIA_OBJ_DESC_SIZE-8, &tmp_val[1]);
+            (void) snprintf(description, MORIA_OBJ_DESC_SIZE, "%s%.*s", "no more", (int) MORIA_OBJ_DESC_SIZE - 8,
+                            &tmp_val[1]);
         } else if (isVowel(tmp_val[2])) {
-            (void) snprintf(description, MORIA_OBJ_DESC_SIZE, "an%.*s", (int) MORIA_OBJ_DESC_SIZE-3, &tmp_val[1]);
+            (void) snprintf(description, MORIA_OBJ_DESC_SIZE, "an%.*s", (int) MORIA_OBJ_DESC_SIZE - 3, &tmp_val[1]);
         } else {
-            (void) snprintf(description, MORIA_OBJ_DESC_SIZE, "a%.*s", (int) MORIA_OBJ_DESC_SIZE-2, &tmp_val[1]);
+            (void) snprintf(description, MORIA_OBJ_DESC_SIZE, "a%.*s", (int) MORIA_OBJ_DESC_SIZE - 2, &tmp_val[1]);
         }
     } else if (item.items_count < 1) {
         // handle 'no more' case specially
 
-	int max_width = MORIA_OBJ_DESC_SIZE - sizeof("no more ");
+        int max_width = MORIA_OBJ_DESC_SIZE - sizeof("no more ");
 
         // check for "some" at start
         if (strncmp("some", tmp_val, 4) == 0) {
@@ -828,12 +849,14 @@ void itemDescription(obj_desc_t description, Inventory_t const &item, bool add_p
         indexx += (item.sub_category_id & (ITEM_SINGLE_STACK_MIN - 1));
 
         // don't print tried string for store bought items
-        if (((objects_identified[indexx] & config::identification::OD_TRIED) != 0) && !itemStoreBought(item.identification)) {
+        if (((objects_identified[indexx] & config::identification::OD_TRIED) != 0) &&
+            !itemStoreBought(item.identification)) {
             (void) strcat(tmp_str, "tried ");
         }
     }
 
-    if ((item.identification & (config::identification::ID_MAGIK | config::identification::ID_EMPTY | config::identification::ID_DAMD)) != 0) {
+    if ((item.identification & (config::identification::ID_MAGIK | config::identification::ID_EMPTY |
+                                config::identification::ID_DAMD)) != 0) {
         if ((item.identification & config::identification::ID_MAGIK) != 0) {
             (void) strcat(tmp_str, "magik ");
         }
@@ -911,7 +934,8 @@ void itemInscribe() {
     printMessage(inscription);
 
     if (py.inventory[item_id].inscription[0] != '\0') {
-        (void) snprintf(inscription, MORIA_OBJ_DESC_SIZE, "Replace %s New inscription:", py.inventory[item_id].inscription);
+        (void) snprintf(inscription, MORIA_OBJ_DESC_SIZE,
+                        "Replace %s New inscription:", py.inventory[item_id].inscription);
     } else {
         (void) strcpy(inscription, "Inscription: ");
     }

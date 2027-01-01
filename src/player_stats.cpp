@@ -1,23 +1,51 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 // Functions related to Player stats
 
 #include "headers.h"
 
+#include <stdexcept>
+
 // I don't really like this, but for now, it's better than being a global -MRC-
 void playerInitializeBaseExperienceLevels() {
     // TODO: load from external data file
     uint32_t levels[PLAYER_MAX_LEVEL] = {
-        10,   25,   45,    70,    100,   140,   200,    280,    380,    500,     650,     850,     1100,    1400,    1800,    2300,    2900,     3600,     4400,     5400,
-        6800, 8400, 10200, 12500, 17500, 25000, 35000L, 50000L, 75000L, 100000L, 150000L, 200000L, 300000L, 400000L, 500000L, 750000L, 1500000L, 2500000L, 5000000L, 10000000L,
+        10,      25,      45,      70,      100,     140,     200,      280,      380,      500,
+        650,     850,     1100,    1400,    1800,    2300,    2900,     3600,     4400,     5400,
+        6800,    8400,    10200,   12500,   17500,   25000,   35000L,   50000L,   75000L,   100000L,
+        150000L, 200000L, 300000L, 400000L, 500000L, 750000L, 1500000L, 2500000L, 5000000L, 10000000L,
     };
 
     for (auto i = 0; i < PLAYER_MAX_LEVEL; i++) {
         py.base_exp_levels[i] = levels[i];
     }
+}
+
+int32_t playerExperienceAtLevel(uint16_t level) {
+    if (level == 0 || level > PLAYER_MAX_LEVEL) {
+        throw std::out_of_range("invalid player experience level");
+    }
+
+    return (vax_float_t(py.base_exp_levels[level - 1]) * py.misc.experience_factor).trunc();
 }
 
 // Calculate the players hit points
@@ -39,11 +67,7 @@ void playerCalculateHitPoints() {
 
     // MHP can equal zero while character is being created
     if (hp != py.misc.max_hp && py.misc.max_hp != 0) {
-        // Change current hit points proportionately to change of MHP,
-        // divide first to avoid overflow, little loss of accuracy
-        int32_t value = (((int32_t) py.misc.current_hp << 16) + py.misc.current_hp_fraction) / py.misc.max_hp * hp;
-        py.misc.current_hp = (int16_t) (value >> 16);
-        py.misc.current_hp_fraction = (uint16_t) (value & 0xFFFF);
+        py.misc.current_hp = py.misc.current_hp / py.misc.max_hp * hp;
         py.misc.max_hp = (int16_t) hp;
 
         // can't print hit points here, may be in store or inventory mode
@@ -266,10 +290,12 @@ void playerSetAndUseStat(int stat) {
         playerRecalculateBonuses();
     } else if (stat == PlayerAttr::A_DEX) {
         playerRecalculateBonuses();
-    } else if (stat == PlayerAttr::A_INT && classes[py.misc.class_id].class_to_use_mage_spells == config::spells::SPELL_TYPE_MAGE) {
+    } else if (stat == PlayerAttr::A_INT &&
+               classes[py.misc.class_id].class_to_use_mage_spells == config::spells::SPELL_TYPE_MAGE) {
         playerCalculateAllowedSpellsCount(PlayerAttr::A_INT);
         playerGainMana(PlayerAttr::A_INT);
-    } else if (stat == PlayerAttr::A_WIS && classes[py.misc.class_id].class_to_use_mage_spells == config::spells::SPELL_TYPE_PRIEST) {
+    } else if (stat == PlayerAttr::A_WIS &&
+               classes[py.misc.class_id].class_to_use_mage_spells == config::spells::SPELL_TYPE_PRIEST) {
         playerCalculateAllowedSpellsCount(PlayerAttr::A_WIS);
         playerGainMana(PlayerAttr::A_WIS);
     } else if (stat == PlayerAttr::A_CON) {
@@ -341,7 +367,7 @@ bool playerStatRestore(int stat) {
         return false;
     }
 
-    py.stats.current[stat] += new_stat;
+    narrowAdd(py.stats.current[stat], new_stat);
 
     playerSetAndUseStat(stat);
     displayCharacterStats(stat);
@@ -352,7 +378,7 @@ bool playerStatRestore(int stat) {
 // Boost a stat artificially (by wearing something). If the display
 // argument is true, then increase is shown on the screen.
 void playerStatBoost(int stat, int amount) {
-    py.stats.modified[stat] += amount;
+    narrowAdd(py.stats.modified[stat], amount);
 
     playerSetAndUseStat(stat);
 

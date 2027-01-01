@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 #pragma once
 
@@ -32,14 +48,14 @@ typedef struct {
 typedef struct {
     const char *name;
     int16_t max_cost;
-    uint8_t max_inflate;
-    uint8_t min_inflate;
-    uint8_t haggles_per;
+    vax_float_t max_inflate;
+    vax_float_t min_inflate;
+    vax_float_t haggles_per;
     uint8_t race;
     uint8_t max_insults;
 } Owner_t;
 
-extern uint8_t race_gold_adjustments[PLAYER_MAX_RACES][PLAYER_MAX_RACES];
+extern vax_float_t race_gold_adjustments[PLAYER_MAX_RACES][PLAYER_MAX_RACES];
 
 extern Owner_t store_owners[MAX_OWNERS];
 extern Store_t stores[MAX_STORES];

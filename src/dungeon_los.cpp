@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 // LOS (line-of-sight) and Looking functions
 
@@ -20,159 +36,60 @@
 // We don't consider the line to be "passing through" a tile if it only passes
 // across one corner of that tile.
 
-// Because this function uses (short) ints for all calculations, overflow may
-// occur if deltaX and deltaY exceed 90.
+// Returns true if no obstructions between two given points -RAK-
+// Matches VMS Moria 4.50 Pascal los() using VAX F_FLOAT arithmetic.
 bool los(Coord_t from, Coord_t to) {
-    int delta_x = to.x - from.x;
-    int delta_y = to.y - from.y;
+    int y1 = from.y;
+    int x1 = from.x;
+    int y2 = to.y;
+    int x2 = to.x;
 
-    // Adjacent?
-    if (delta_x < 2 && delta_x > -2 && delta_y < 2 && delta_y > -2) {
-        return true;
-    }
+    int ty = y1 - y2;
+    int tx = x1 - x2;
+    bool flag = true;
 
-    // Handle the cases where delta_x or delta_y == 0.
-    if (delta_x == 0) {
-        if (delta_y < 0) {
-            int tmp = from.y;
-            from.y = to.y;
-            to.y = tmp;
-        }
+    if (ty != 0 || tx != 0) {
+        int stepy = (ty < 0) ? -1 : 1;
+        int stepx = (tx < 0) ? -1 : 1;
 
-        for (int yy = from.y + 1; yy < to.y; yy++) {
-            if (dg.floor[yy][from.x].feature_id >= MIN_CLOSED_SPACE) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    if (delta_y == 0) {
-        if (delta_x < 0) {
-            int tmp = from.x;
-            from.x = to.x;
-            to.x = tmp;
-        }
-
-        for (int xx = from.x + 1; xx < to.x; xx++) {
-            if (dg.floor[from.y][xx].feature_id >= MIN_CLOSED_SPACE) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    // Now, we've eliminated all the degenerate cases.
-    // In the computations below, dy (or dx) and m are multiplied by a scale factor,
-    // scale = abs(delta_x * delta_y * 2), so that we can use integer arithmetic.
-    {
-        int xx;         // x position
-        int yy;         // y position
-        int scale;      // above scale factor
-        int scale_half; // above scale factor / 2
-        int x_sign;     // sign of delta_x
-        int y_sign;     // sign of delta_y
-        int slope;      // slope or 1/slope of LOS
-
-        int delta_multiply = delta_x * delta_y;
-        scale_half = (int) std::abs((std::intmax_t) delta_multiply);
-        scale = scale_half << 1;
-        x_sign = delta_x < 0 ? -1 : 1;
-        y_sign = delta_y < 0 ? -1 : 1;
-
-        // Travel from one end of the line to the other, oriented along the longer axis.
-
-        auto abs_delta_x = (int) std::abs((std::intmax_t) delta_x);
-        auto abs_delta_y = (int) std::abs((std::intmax_t) delta_y);
-
-        if (abs_delta_x >= abs_delta_y) {
-            int dy; // "fractional" y position
-
-            // We start at the border between the first and second tiles, where
-            // the y offset = .5 * slope.  Remember the scale factor.
-            //
-            // We have:     slope = delta_y / delta_x * 2 * (delta_y * delta_x)
-            //                    = 2 * delta_y * delta_y.
-
-            dy = delta_y * delta_y;
-            slope = dy << 1;
-            xx = from.x + x_sign;
-
-            // Consider the special case where slope == 1.
-            if (dy == scale_half) {
-                yy = from.y + y_sign;
-                dy -= scale;
-            } else {
-                yy = from.y;
-            }
-
-            while ((to.x - xx) != 0) {
-                if (dg.floor[yy][xx].feature_id >= MIN_CLOSED_SPACE) {
-                    return false;
+        if (ty == 0) {
+            do {
+                x2 += stepx;
+                flag = (dg.floor[y2][x2].feature_id <= MAX_OPEN_SPACE);
+            } while (x1 != x2 && flag);
+        } else if (tx == 0) {
+            do {
+                y2 += stepy;
+                flag = (dg.floor[y2][x2].feature_id <= MAX_OPEN_SPACE);
+            } while (y1 != y2 && flag);
+        } else if (std::abs(ty) > std::abs(tx)) {
+            vax_float_t slp = vax_float_t::abs(vax_float_t(tx) / ty) * stepx;
+            vax_float_t tmp = x2;
+            do {
+                y2 += stepy;
+                tmp += slp;
+                int p1 = (tmp - 0.1).round();
+                int p2 = (tmp + 0.1).round();
+                if (dg.floor[y2][p1].feature_id > MAX_OPEN_SPACE && dg.floor[y2][p2].feature_id > MAX_OPEN_SPACE) {
+                    flag = false;
                 }
-
-                dy += slope;
-
-                if (dy < scale_half) {
-                    xx += x_sign;
-                } else if (dy > scale_half) {
-                    yy += y_sign;
-                    if (dg.floor[yy][xx].feature_id >= MIN_CLOSED_SPACE) {
-                        return false;
-                    }
-                    xx += x_sign;
-                    dy -= scale;
-                } else {
-                    // This is the case, dy == scale_half, where the LOS
-                    // exactly meets the corner of a tile.
-                    xx += x_sign;
-                    yy += y_sign;
-                    dy -= scale;
-                }
-            }
-            return true;
-        }
-
-        int dx; // "fractional" x position
-
-        dx = delta_x * delta_x;
-        slope = dx << 1;
-
-        yy = from.y + y_sign;
-
-        if (dx == scale_half) {
-            xx = from.x + x_sign;
-            dx -= scale;
+            } while (y1 != y2 && flag);
         } else {
-            xx = from.x;
-        }
-
-        while ((to.y - yy) != 0) {
-            if (dg.floor[yy][xx].feature_id >= MIN_CLOSED_SPACE) {
-                return false;
-            }
-
-            dx += slope;
-
-            if (dx < scale_half) {
-                yy += y_sign;
-            } else if (dx > scale_half) {
-                xx += x_sign;
-                if (dg.floor[yy][xx].feature_id >= MIN_CLOSED_SPACE) {
-                    return false;
+            vax_float_t slp = vax_float_t::abs(vax_float_t(ty) / tx) * stepy;
+            vax_float_t tmp = y2;
+            do {
+                x2 += stepx;
+                tmp += slp;
+                int p1 = (tmp - 0.1).round();
+                int p2 = (tmp + 0.1).round();
+                if (dg.floor[p1][x2].feature_id > MAX_OPEN_SPACE && dg.floor[p2][x2].feature_id > MAX_OPEN_SPACE) {
+                    flag = false;
                 }
-                yy += y_sign;
-                dx -= scale;
-            } else {
-                xx += x_sign;
-                yy += y_sign;
-                dx -= scale;
-            }
+            } while (x1 != x2 && flag);
         }
-        return true;
     }
+
+    return flag;
 }
 
 /*
@@ -497,7 +414,8 @@ static bool lookSee(Coord_t coord, bool &transparent) {
 
     if (los_rocks_and_objects == 0 && tile.creature_id > 1 && monsters[tile.creature_id].lit) {
         j = monsters[tile.creature_id].creature_id;
-        (void) snprintf(msg, MORIA_OBJ_DESC_SIZE, "%s %s %s. [(r)ecall]", description, isVowel(creatures_list[j].name[0]) ? "an" : "a", creatures_list[j].name);
+        (void) snprintf(msg, MORIA_OBJ_DESC_SIZE, "%s %s %s. [(r)ecall]", description,
+                        isVowel(creatures_list[j].name[0]) ? "an" : "a", creatures_list[j].name);
         description = "It is on";
         putStringClearToEOL(msg, Coord_t{0, 0});
 

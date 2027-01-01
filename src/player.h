@@ -1,9 +1,27 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 #pragma once
+
+#include "vax_ffloat.h"
 
 enum PlayerClassLevelAdj {
     BTH,
@@ -47,45 +65,42 @@ typedef const char *ClassRankTitle_t;
 // Player_t contains everything to be known about our player character
 typedef struct Player_t {
     struct {
-        char name[PLAYER_NAME_SIZE];    // Name of character
-        bool gender;                    // Gender of character (Female = 0, Male = 1)
-        int32_t date_of_birth;          // Unix time for when the character was created
-        int32_t au;                     // Gold
-        int32_t max_exp;                // Max experience
-        int32_t exp;                    // Cur experience
-        uint16_t exp_fraction;          // Cur exp fraction * 2^16
-        uint16_t age;                   // Characters age
-        uint16_t height;                // Height
-        uint16_t weight;                // Weight
-        uint16_t level;                 // Level
-        uint16_t max_dungeon_depth;     // Max level explored
-        int16_t chance_in_search;       // Chance in search
-        int16_t fos;                    // Frequency of search
-        int16_t bth;                    // Base to hit
-        int16_t bth_with_bows;          // BTH with bows
-        int16_t mana;                   // Mana points
-        int16_t max_hp;                 // Max hit pts
-        int16_t plusses_to_hit;         // Plusses to hit
-        int16_t plusses_to_damage;      // Plusses to dam
-        int16_t ac;                     // Total AC
-        int16_t magical_ac;             // Magical AC
-        int16_t display_to_hit;         // Display +ToHit
-        int16_t display_to_damage;      // Display +ToDam
-        int16_t display_ac;             // Display +ToTAC
-        int16_t display_to_ac;          // Display +ToAC
-        int16_t disarm;                 // % to Disarm
-        int16_t saving_throw;           // Saving throw
-        int16_t social_class;           // Social Class
-        int16_t stealth_factor;         // Stealth factor
-        uint8_t class_id;               // # of class
-        uint8_t race_id;                // # of race
-        uint8_t hit_die;                // Char hit die
-        uint8_t experience_factor;      // Experience factor
-        int16_t current_mana;           // Current mana points
-        uint16_t current_mana_fraction; // Current mana fraction * 2^16
-        int16_t current_hp;             // Current hit points
-        uint16_t current_hp_fraction;   // Current hit points fraction * 2^16
-        char history[4][60];            // History record
+        char name[PLAYER_NAME_SIZE];   // Name of character
+        bool gender;                   // Gender of character (Female = 0, Male = 1)
+        int32_t date_of_birth;         // Unix time for when the character was created
+        int32_t au;                    // Gold
+        int32_t max_exp;               // Max experience
+        int32_t exp;                   // Cur experience
+        uint16_t age;                  // Characters age
+        uint16_t height;               // Height
+        uint16_t weight;               // Weight
+        uint16_t level;                // Level
+        uint16_t max_dungeon_depth;    // Max level explored
+        int16_t chance_in_search;      // Chance in search
+        int16_t fos;                   // Frequency of search
+        int16_t bth;                   // Base to hit
+        int16_t bth_with_bows;         // BTH with bows
+        int16_t mana;                  // Mana points
+        int16_t max_hp;                // Max hit pts
+        int16_t plusses_to_hit;        // Plusses to hit
+        int16_t plusses_to_damage;     // Plusses to dam
+        int16_t ac;                    // Total AC
+        int16_t magical_ac;            // Magical AC
+        int16_t display_to_hit;        // Display +ToHit
+        int16_t display_to_damage;     // Display +ToDam
+        int16_t display_ac;            // Display +ToTAC
+        int16_t display_to_ac;         // Display +ToAC
+        int16_t disarm;                // % to Disarm
+        int16_t saving_throw;          // Saving throw
+        int16_t social_class;          // Social Class
+        int16_t stealth_factor;        // Stealth factor
+        uint8_t class_id;              // # of class
+        uint8_t race_id;               // # of race
+        uint8_t hit_die;               // Char hit die
+        vax_float_t experience_factor; // VMS Moria REAL experience factor
+        vax_float_t current_mana;      // Current mana points
+        vax_float_t current_hp;        // Current hit points
+        char history[4][60];           // History record
     } misc{};
 
     // Stats now kept in arrays, for more efficient access. -CJS-
@@ -262,6 +277,7 @@ void playerAreaAffect(int direction, Coord_t coord);
 
 // player_stats.cpp
 void playerInitializeBaseExperienceLevels();
+int32_t playerExperienceAtLevel(uint16_t level);
 void playerCalculateHitPoints();
 int playerAttackBlows(int weight, int &weight_to_hit);
 int playerStatAdjustmentWisdomIntelligence(int stat);

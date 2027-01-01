@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 // Initialize/create a dungeon or town level
 
@@ -71,7 +87,8 @@ static void dungeonFillEmptyTilesWith(uint8_t rock_type) {
         int x = 1;
 
         for (int j = dg.width - 2; j > 0; j--) {
-            if (dg.floor[y][x].feature_id == TILE_NULL_WALL || dg.floor[y][x].feature_id == TMP1_WALL || dg.floor[y][x].feature_id == TMP2_WALL) {
+            if (dg.floor[y][x].feature_id == TILE_NULL_WALL || dg.floor[y][x].feature_id == TMP1_WALL ||
+                dg.floor[y][x].feature_id == TMP2_WALL) {
                 dg.floor[y][x].feature_id = rock_type;
             }
             x++;
@@ -274,7 +291,8 @@ static void dungeonPlaceStairs(int stair_type, int number, int walls) {
 
                 do {
                     do {
-                        if (dg.floor[coord1.y][coord1.x].feature_id <= MAX_OPEN_SPACE && dg.floor[coord1.y][coord1.x].treasure_id == 0 && coordWallsNextTo(coord1) >= walls) {
+                        if (dg.floor[coord1.y][coord1.x].feature_id <= MAX_OPEN_SPACE &&
+                            dg.floor[coord1.y][coord1.x].treasure_id == 0 && coordWallsNextTo(coord1) >= walls) {
                             placed = true;
                             if (stair_type == 1) {
                                 dungeonPlaceUpStairs(coord1);
@@ -308,7 +326,8 @@ static void dungeonPlaceVaultTrap(Coord_t coord, Coord_t displacement, int numbe
             spot.y = coord.y - displacement.y - 1 + randomNumber(2 * displacement.y + 1);
             spot.x = coord.x - displacement.x - 1 + randomNumber(2 * displacement.x + 1);
 
-            if (dg.floor[spot.y][spot.x].feature_id != TILE_NULL_WALL && dg.floor[spot.y][spot.x].feature_id <= MAX_CAVE_FLOOR && dg.floor[spot.y][spot.x].treasure_id == 0) {
+            if (dg.floor[spot.y][spot.x].feature_id != TILE_NULL_WALL &&
+                dg.floor[spot.y][spot.x].feature_id <= MAX_CAVE_FLOOR && dg.floor[spot.y][spot.x].treasure_id == 0) {
                 dungeonSetTrap(spot, randomNumber(config::dungeon::objects::MAX_TRAPS) - 1);
                 placed = true;
             }
@@ -947,8 +966,10 @@ static void dungeonBuildTunnel(Coord_t start, Coord_t end) {
 
 static bool dungeonIsNextTo(Coord_t coord) {
     if (coordCorridorWallsNextTo(coord) > 2) {
-        bool vertical = dg.floor[coord.y - 1][coord.x].feature_id >= MIN_CAVE_WALL && dg.floor[coord.y + 1][coord.x].feature_id >= MIN_CAVE_WALL;
-        bool horizontal = dg.floor[coord.y][coord.x - 1].feature_id >= MIN_CAVE_WALL && dg.floor[coord.y][coord.x + 1].feature_id >= MIN_CAVE_WALL;
+        bool vertical = dg.floor[coord.y - 1][coord.x].feature_id >= MIN_CAVE_WALL &&
+                        dg.floor[coord.y + 1][coord.x].feature_id >= MIN_CAVE_WALL;
+        bool horizontal = dg.floor[coord.y][coord.x - 1].feature_id >= MIN_CAVE_WALL &&
+                          dg.floor[coord.y][coord.x + 1].feature_id >= MIN_CAVE_WALL;
 
         return vertical || horizontal;
     }
@@ -958,7 +979,8 @@ static bool dungeonIsNextTo(Coord_t coord) {
 
 // Places door at y, x position if at least 2 walls found
 static void dungeonPlaceDoorIfNextToTwoWalls(Coord_t coord) {
-    if (dg.floor[coord.y][coord.x].feature_id == TILE_CORR_FLOOR && randomNumber(100) > config::dungeon::DUN_TUNNEL_DOORS && dungeonIsNextTo(coord)) {
+    if (dg.floor[coord.y][coord.x].feature_id == TILE_CORR_FLOOR &&
+        randomNumber(100) > config::dungeon::DUN_TUNNEL_DOORS && dungeonIsNextTo(coord)) {
         dungeonPlaceDoor(coord);
     }
 }
@@ -1094,9 +1116,12 @@ static void dungeonGenerate() {
 
     monsterPlaceNewWithinDistance((randomNumber(8) + config::monsters::MON_MIN_PER_LEVEL + alloc_level), 0, true);
     dungeonAllocateAndPlaceObject(setCorridors, 3, randomNumber(alloc_level));
-    dungeonAllocateAndPlaceObject(setRooms, 5, randomNumberNormalDistribution(config::dungeon::objects::LEVEL_OBJECTS_PER_ROOM, 3));
-    dungeonAllocateAndPlaceObject(setFloors, 5, randomNumberNormalDistribution(config::dungeon::objects::LEVEL_OBJECTS_PER_CORRIDOR, 3));
-    dungeonAllocateAndPlaceObject(setFloors, 4, randomNumberNormalDistribution(config::dungeon::objects::LEVEL_TOTAL_GOLD_AND_GEMS, 3));
+    dungeonAllocateAndPlaceObject(setRooms, 5,
+                                  randomNumberNormalDistribution(config::dungeon::objects::LEVEL_OBJECTS_PER_ROOM, 3));
+    dungeonAllocateAndPlaceObject(
+        setFloors, 5, randomNumberNormalDistribution(config::dungeon::objects::LEVEL_OBJECTS_PER_CORRIDOR, 3));
+    dungeonAllocateAndPlaceObject(
+        setFloors, 4, randomNumberNormalDistribution(config::dungeon::objects::LEVEL_TOTAL_GOLD_AND_GEMS, 3));
     dungeonAllocateAndPlaceObject(setFloors, 1, randomNumber(alloc_level));
 
     if (dg.current_level >= config::monsters::MON_ENDGAME_LEVEL) {

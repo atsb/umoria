@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 // Store: entering, command interpreter, buying, selling
 
@@ -12,6 +28,10 @@ static int16_t store_last_increment;
 
 static bool storeNoNeedToBargain(Store_t const &store, int32_t min_price);
 static void storeUpdateBargainingSkills(Store_t &store, int32_t price, int32_t min_price);
+
+static vax_float_t storeCharismaAdjustment() {
+    return vax_float_t(playerStatAdjustmentCharisma() - 100) / 100.0;
+}
 
 // Initializes the stores with owners -RAK-
 void storeInitializeOwners() {
@@ -136,8 +156,8 @@ static void displayStoreInventory(Store_t &store, int item_pos_start) {
         current_item_count = store.inventory[item_pos_start].cost;
 
         if (current_item_count <= 0) {
-            int32_t value = -current_item_count;
-            value = value * playerStatAdjustmentCharisma() / 100;
+            int32_t value =
+                -current_item_count + (vax_float_t(-current_item_count) * storeCharismaAdjustment()).trunc();
             if (value <= 0) {
                 value = 1;
             }
@@ -170,8 +190,7 @@ static void displaySingleCost(int store_id, int item_id) {
 
     vtype_t msg = {'\0'};
     if (cost < 0) {
-        int32_t c = -cost;
-        c = c * playerStatAdjustmentCharisma() / 100;
+        int32_t c = -cost + (vax_float_t(-cost) * storeCharismaAdjustment()).trunc();
         (void) snprintf(msg, MORIA_MESSAGE_SIZE, "%d", c);
     } else {
         (void) snprintf(msg, MORIA_MESSAGE_SIZE, "%9d [Fixed]", cost);
@@ -204,7 +223,8 @@ static bool storeGetItemId(int &item_id, const char *prompt, int item_pos_start,
     bool item_found = false;
 
     vtype_t msg = {'\0'};
-    (void) snprintf(msg, MORIA_MESSAGE_SIZE, "(Items %c-%c, ESC to exit) %s", item_pos_start + 'a', item_pos_end + 'a', prompt);
+    (void) snprintf(msg, MORIA_MESSAGE_SIZE, "(Items %c-%c, ESC to exit) %s", item_pos_start + 'a', item_pos_end + 'a',
+                    prompt);
 
     char key_char;
     while (getMenuItemId(msg, key_char)) {
@@ -287,7 +307,8 @@ static bool storeGetHaggle(const char *prompt, int32_t &new_offer, int offer_cou
         if ((offer_count != 0) && store_last_increment != 0) {
             auto abs_store_last_increment = (int) std::abs((std::intmax_t) store_last_increment);
 
-            (void) snprintf(last_offer_str, MORIA_MESSAGE_SIZE, "[%c%d] ", (store_last_increment < 0) ? '-' : '+', abs_store_last_increment);
+            (void) snprintf(last_offer_str, MORIA_MESSAGE_SIZE, "[%c%d] ", (store_last_increment < 0) ? '-' : '+',
+                            abs_store_last_increment);
             putStringClearToEOL(last_offer_str, Coord_t{0, start_len});
 
             prompt_len = start_len + (int) strlen(last_offer_str);
@@ -353,7 +374,8 @@ enum class BidState {
     Insulted,     // the store owner was insulted too many times by the bid
 };
 
-static BidState storeReceiveOffer(int store_id, const char *prompt, int32_t &new_offer, int32_t last_offer, int offer_count, int factor) {
+static BidState storeReceiveOffer(int store_id, const char *prompt, int32_t &new_offer, int32_t last_offer,
+                                  int offer_count, int factor) {
     BidState status = BidState::Received;
 
     bool done = false;
@@ -382,14 +404,14 @@ static BidState storeReceiveOffer(int store_id, const char *prompt, int32_t &new
 }
 
 static void storePurchaseCustomerAdjustment(int32_t &min_sell, int32_t &max_sell) {
-    int charisma = playerStatAdjustmentCharisma();
+    vax_float_t charisma_adjustment = storeCharismaAdjustment();
 
-    max_sell = max_sell * charisma / 100;
+    max_sell += (vax_float_t(max_sell) * charisma_adjustment).trunc();
     if (max_sell <= 0) {
         max_sell = 1;
     }
 
-    min_sell = min_sell * charisma / 100;
+    min_sell += (vax_float_t(min_sell) * charisma_adjustment).trunc();
     if (min_sell <= 0) {
         min_sell = 1;
     }
@@ -409,8 +431,7 @@ static BidState storePurchaseHaggle(int store_id, int32_t &price, Inventory_t co
 
     storePurchaseCustomerAdjustment(min_sell, max_sell);
 
-    // cast max_inflate to signed so that subtraction works correctly
-    int32_t max_buy = cost * (200 - (int) owner.max_inflate) / 100;
+    int32_t max_buy = (vax_float_t(cost) * (vax_float_t(1) - owner.max_inflate)).trunc();
     if (max_buy <= 0) {
         max_buy = 1;
     }
@@ -440,8 +461,8 @@ static BidState storePurchaseHaggle(int store_id, int32_t &price, Inventory_t co
     int32_t last_offer = min_offer;
     int32_t new_offer = 0;
 
-    int32_t min_per = owner.haggles_per;
-    int32_t max_per = min_per * 3;
+    vax_float_t min_per = owner.haggles_per;
+    vax_float_t max_per = min_per * 3.0;
 
     int final_flag = 0;
 
@@ -485,25 +506,29 @@ static BidState storePurchaseHaggle(int store_id, int32_t &price, Inventory_t co
         } while (!rejected && bidding_open);
 
         if (!rejected) {
-            int32_t adjustment = (new_offer - last_offer) * 100 / (current_asking_price - last_offer);
+            vax_float_t adjustment = vax_float_t(new_offer - last_offer) / (current_asking_price - last_offer);
 
             if (adjustment < min_per) {
                 rejected = storeHaggleInsults(store_id);
                 if (rejected) {
                     status = BidState::Insulted;
                 }
-            } else if (adjustment > max_per) {
-                adjustment = adjustment * 75 / 100;
+                continue;
+            }
+
+            if (adjustment > max_per) {
+                adjustment *= 0.75;
                 if (adjustment < max_per) {
                     adjustment = max_per;
                 }
             }
 
-            adjustment = ((current_asking_price - new_offer) * (adjustment + randomNumber(5) - 3) / 100) + 1;
+            vax_float_t increment_factor = adjustment + vax_float_t(randomNumber(5) - 3) / 100.0;
+            int32_t adjustment_amount = (vax_float_t(current_asking_price - new_offer) * increment_factor).trunc() + 1;
 
             // don't let the price go up
-            if (adjustment > 0) {
-                current_asking_price -= adjustment;
+            if (adjustment_amount > 0) {
+                current_asking_price -= adjustment_amount;
             }
 
             if (current_asking_price < final_asking_price) {
@@ -558,18 +583,21 @@ static BidState storePurchaseHaggle(int store_id, int32_t &price, Inventory_t co
     return status;
 }
 
-static void storeSellCustomerAdjustment(Owner_t const &owner, int32_t &cost, int32_t &min_buy, int32_t &max_buy, int32_t &max_sell) {
-    cost = cost * (200 - playerStatAdjustmentCharisma()) / 100;
-    cost = cost * (200 - race_gold_adjustments[owner.race][py.misc.race_id]) / 100;
+static void storeSellCustomerAdjustment(Owner_t const &owner, int32_t &cost, int32_t &min_buy, int32_t &max_buy,
+                                        int32_t &max_sell) {
+    vax_float_t charisma_adjustment = storeCharismaAdjustment();
+    vax_float_t race_adjustment = race_gold_adjustments[owner.race][py.misc.race_id];
+    int32_t charisma_cost_adjustment = (vax_float_t(cost) * charisma_adjustment).trunc();
+    int32_t race_cost_adjustment = (vax_float_t(cost) * race_adjustment).trunc();
+    cost -= charisma_cost_adjustment + race_cost_adjustment;
     if (cost < 1) {
         cost = 1;
     }
 
-    max_sell = cost * owner.max_inflate / 100;
+    max_sell = (vax_float_t(cost) * (vax_float_t(1) + owner.max_inflate)).trunc();
 
-    // cast max_inflate to signed so that subtraction works correctly
-    max_buy = cost * (200 - (int) owner.max_inflate) / 100;
-    min_buy = cost * (200 - owner.min_inflate) / 100;
+    max_buy = (vax_float_t(cost) * (vax_float_t(1) - owner.max_inflate)).trunc();
+    min_buy = (vax_float_t(cost) * (vax_float_t(1) - owner.min_inflate)).trunc();
     if (min_buy < 1) {
         min_buy = 1;
     }
@@ -593,8 +621,8 @@ static BidState storeSellHaggle(int store_id, int32_t &price, Inventory_t const 
     bool rejected = false;
 
     int32_t max_gold = 0;
-    int32_t min_per = 0;
-    int32_t max_per = 0;
+    vax_float_t min_per;
+    vax_float_t max_per;
     int32_t max_sell = 0;
     int32_t min_buy = 0;
     int32_t max_buy = 0;
@@ -608,7 +636,7 @@ static BidState storeSellHaggle(int store_id, int32_t &price, Inventory_t const 
         storeSellCustomerAdjustment(owner, cost, min_buy, max_buy, max_sell);
 
         min_per = owner.haggles_per;
-        max_per = min_per * 3;
+        max_per = min_per * 3.0;
         max_gold = owner.max_cost;
     }
 
@@ -706,25 +734,30 @@ static BidState storeSellHaggle(int store_id, int32_t &price, Inventory_t const 
             } while (!rejected && bidding_open);
 
             if (!rejected) {
-                int32_t adjustment = (last_offer - new_offer) * 100 / (last_offer - current_asking_price);
+                vax_float_t adjustment = vax_float_t(last_offer - new_offer) / (last_offer - current_asking_price);
 
                 if (adjustment < min_per) {
                     rejected = storeHaggleInsults(store_id);
                     if (rejected) {
                         status = BidState::Insulted;
                     }
-                } else if (adjustment > max_per) {
-                    adjustment = adjustment * 75 / 100;
+                    continue;
+                }
+
+                if (adjustment > max_per) {
+                    adjustment *= 0.75;
                     if (adjustment < max_per) {
                         adjustment = max_per;
                     }
                 }
 
-                adjustment = ((new_offer - current_asking_price) * (adjustment + randomNumber(5) - 3) / 100) + 1;
+                vax_float_t increment_factor = adjustment + vax_float_t(randomNumber(5) - 3) / 100.0;
+                int32_t adjustment_amount =
+                    (vax_float_t(new_offer - current_asking_price) * increment_factor).trunc() + 1;
 
                 // don't let the price go down
-                if (adjustment > 0) {
-                    current_asking_price += adjustment;
+                if (adjustment_amount > 0) {
+                    current_asking_price += adjustment_amount;
                 }
 
                 if (current_asking_price > final_asking_price) {

@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 #pragma once
 
@@ -12,7 +28,8 @@ constexpr uint8_t TREASURE_MAX_LEVELS = 50; // Maximum level of magic in dungeon
 // Also, player_base_provisions[] and store_choices[] may also have to be changed.
 constexpr uint16_t MAX_OBJECTS_IN_GAME = 420; // Number of objects for universe
 constexpr uint16_t MAX_DUNGEON_OBJECTS = 344; // Number of dungeon objects
-constexpr uint16_t OBJECT_IDENT_SIZE = 448;   // 7*64, see object_offset() in desc.cpp, could be MAX_OBJECTS o_o() rewritten
+constexpr uint16_t OBJECT_IDENT_SIZE =
+    448; // 7*64, see object_offset() in desc.cpp, could be MAX_OBJECTS o_o() rewritten
 
 // With LEVEL_MAX_OBJECTS set to 150, it's possible to get compacting
 // objects during level generation, although it is extremely rare.
@@ -83,7 +100,6 @@ void seedResetToOldSeed();
 int randomNumber(int max);
 int randomNumberNormalDistribution(int mean, int standard);
 void setGameOptions();
-bool validGameVersion(uint8_t major, uint8_t minor, uint8_t patch);
 bool isCurrentGameVersion(uint8_t major, uint8_t minor, uint8_t patch);
 
 int getRandomDirection();

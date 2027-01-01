@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 // Magical treasure
 
@@ -14,7 +30,8 @@ static bool magicShouldBeEnchanted(int chance) {
 
 // Enchant a bonus based on degree desired -RAK-
 static int magicEnchantmentBonus(int base, int max_standard, int level) {
-    int stand_deviation = (config::treasure::LEVEL_STD_OBJECT_ADJUST * level / 100) + config::treasure::LEVEL_MIN_OBJECT_STD;
+    vax_float_t standard_adjustment = vax_float_t(config::treasure::LEVEL_STD_OBJECT_ADJUST) / 100.0;
+    int stand_deviation = (standard_adjustment * level).trunc() + config::treasure::LEVEL_MIN_OBJECT_STD;
 
     // Check for level > max_standard since that may have generated an overflow.
     if (stand_deviation > max_standard || level > max_standard) {
@@ -23,7 +40,7 @@ static int magicEnchantmentBonus(int base, int max_standard, int level) {
 
     // abs may be a macro, don't call it with randomNumberNormalDistribution() as a parameter
     auto abs_distribution = (int) std::abs((std::intmax_t) randomNumberNormalDistribution(0, stand_deviation));
-    int bonus = (abs_distribution / 10) + base;
+    int bonus = (vax_float_t(abs_distribution) / 10.0).trunc() + base;
 
     if (bonus < base) {
         return base;
@@ -33,7 +50,7 @@ static int magicEnchantmentBonus(int base, int max_standard, int level) {
 }
 
 static void magicalArmor(Inventory_t &item, int special, int level) {
-    item.to_ac += magicEnchantmentBonus(1, 30, level);
+    narrowAdd(item.to_ac, magicEnchantmentBonus(1, 30, level));
 
     if (!magicShouldBeEnchanted(special)) {
         return;
@@ -41,8 +58,8 @@ static void magicalArmor(Inventory_t &item, int special, int level) {
 
     switch (randomNumber(9)) {
         case 1:
-            item.flags |=
-                (config::treasure::flags::TR_RES_LIGHT | config::treasure::flags::TR_RES_COLD | config::treasure::flags::TR_RES_ACID | config::treasure::flags::TR_RES_FIRE);
+            item.flags |= (config::treasure::flags::TR_RES_LIGHT | config::treasure::flags::TR_RES_COLD |
+                           config::treasure::flags::TR_RES_ACID | config::treasure::flags::TR_RES_FIRE);
             item.special_name_id = SpecialNameIds::SN_R;
             item.to_ac += 5;
             item.cost += 2500;
@@ -78,18 +95,18 @@ static void magicalArmor(Inventory_t &item, int special, int level) {
 }
 
 static void cursedArmor(Inventory_t &item, int level) {
-    item.to_ac -= magicEnchantmentBonus(1, 40, level);
+    narrowSubtract(item.to_ac, magicEnchantmentBonus(1, 40, level));
     item.cost = 0;
     item.flags |= config::treasure::flags::TR_CURSED;
 }
 
 static void magicalSword(Inventory_t &item, int special, int level) {
-    item.to_hit += magicEnchantmentBonus(0, 40, level);
+    narrowAdd(item.to_hit, magicEnchantmentBonus(0, 40, level));
 
     // Magical damage bonus now proportional to weapon base damage
     int damage_bonus = maxDiceRoll(item.damage);
 
-    item.to_damage += magicEnchantmentBonus(0, 4 * damage_bonus, damage_bonus * level / 10);
+    narrowAdd(item.to_damage, magicEnchantmentBonus(0, 4 * damage_bonus, damage_bonus * level / 10));
 
     // the 3*special/2 is needed because weapons are not as common as
     // before change to treasure distribution, this helps keep same
@@ -97,11 +114,12 @@ static void magicalSword(Inventory_t &item, int special, int level) {
     if (magicShouldBeEnchanted(3 * special / 2)) {
         switch (randomNumber(16)) {
             case 1: // Holy Avenger
-                item.flags |= (config::treasure::flags::TR_SEE_INVIS | config::treasure::flags::TR_SUST_STAT | config::treasure::flags::TR_SLAY_UNDEAD |
-                               config::treasure::flags::TR_SLAY_EVIL | config::treasure::flags::TR_STR);
+                item.flags |= (config::treasure::flags::TR_SEE_INVIS | config::treasure::flags::TR_SUST_STAT |
+                               config::treasure::flags::TR_SLAY_UNDEAD | config::treasure::flags::TR_SLAY_EVIL |
+                               config::treasure::flags::TR_STR);
                 item.to_hit += 5;
                 item.to_damage += 5;
-                item.to_ac += randomNumber(4);
+                narrowAdd(item.to_ac, randomNumber(4));
 
                 // the value in `misc_use` is used for strength increase
                 // `misc_use` is also used for sustain stat
@@ -111,12 +129,14 @@ static void magicalSword(Inventory_t &item, int special, int level) {
                 item.cost += 10000;
                 break;
             case 2: // Defender
-                item.flags |= (config::treasure::flags::TR_FFALL | config::treasure::flags::TR_RES_LIGHT | config::treasure::flags::TR_SEE_INVIS |
-                               config::treasure::flags::TR_FREE_ACT | config::treasure::flags::TR_RES_COLD | config::treasure::flags::TR_RES_ACID |
-                               config::treasure::flags::TR_RES_FIRE | config::treasure::flags::TR_REGEN | config::treasure::flags::TR_STEALTH);
+                item.flags |= (config::treasure::flags::TR_FFALL | config::treasure::flags::TR_RES_LIGHT |
+                               config::treasure::flags::TR_SEE_INVIS | config::treasure::flags::TR_FREE_ACT |
+                               config::treasure::flags::TR_RES_COLD | config::treasure::flags::TR_RES_ACID |
+                               config::treasure::flags::TR_RES_FIRE | config::treasure::flags::TR_REGEN |
+                               config::treasure::flags::TR_STEALTH);
                 item.to_hit += 3;
                 item.to_damage += 3;
-                item.to_ac += 5 + randomNumber(5);
+                narrowAdd(item.to_ac, 5 + randomNumber(5));
                 item.special_name_id = SpecialNameIds::SN_DF;
 
                 // the value in `misc_use` is used for stealth
@@ -181,35 +201,35 @@ static void magicalSword(Inventory_t &item, int special, int level) {
 }
 
 static void cursedSword(Inventory_t &item, int level) {
-    item.to_hit -= magicEnchantmentBonus(1, 55, level);
+    narrowSubtract(item.to_hit, magicEnchantmentBonus(1, 55, level));
 
     // Magical damage bonus now proportional to weapon base damage
     int damage_bonus = maxDiceRoll(item.damage);
 
-    item.to_damage -= magicEnchantmentBonus(1, 11 * damage_bonus / 2, damage_bonus * level / 10);
+    narrowSubtract(item.to_damage, magicEnchantmentBonus(1, 11 * damage_bonus / 2, damage_bonus * level / 10));
     item.flags |= config::treasure::flags::TR_CURSED;
     item.cost = 0;
 }
 
 static void magicalBow(Inventory_t &item, int level) {
-    item.to_hit += magicEnchantmentBonus(1, 30, level);
+    narrowAdd(item.to_hit, magicEnchantmentBonus(1, 30, level));
 
     // add damage. -CJS-
-    item.to_damage += magicEnchantmentBonus(1, 20, level);
+    narrowAdd(item.to_damage, magicEnchantmentBonus(1, 20, level));
 }
 
 static void cursedBow(Inventory_t &item, int level) {
-    item.to_hit -= magicEnchantmentBonus(1, 50, level);
+    narrowSubtract(item.to_hit, magicEnchantmentBonus(1, 50, level));
 
     // add damage. -CJS-
-    item.to_damage -= magicEnchantmentBonus(1, 30, level);
+    narrowSubtract(item.to_damage, magicEnchantmentBonus(1, 30, level));
 
     item.flags |= config::treasure::flags::TR_CURSED;
     item.cost = 0;
 }
 
 static void magicalDiggingTool(Inventory_t &item, int level) {
-    item.misc_use += magicEnchantmentBonus(0, 25, level);
+    narrowAdd(item.misc_use, magicEnchantmentBonus(0, 25, level));
 }
 
 static void cursedDiggingTool(Inventory_t &item, int level) {
@@ -219,7 +239,7 @@ static void cursedDiggingTool(Inventory_t &item, int level) {
 }
 
 static void magicalGloves(Inventory_t &item, int special, int level) {
-    item.to_ac += magicEnchantmentBonus(1, 20, level);
+    narrowAdd(item.to_ac, magicEnchantmentBonus(1, 20, level));
 
     if (!magicShouldBeEnchanted(special)) {
         return;
@@ -231,8 +251,8 @@ static void magicalGloves(Inventory_t &item, int special, int level) {
         item.cost += 1000;
     } else {
         item.identification |= config::identification::ID_SHOW_HIT_DAM;
-        item.to_hit += 1 + randomNumber(3);
-        item.to_damage += 1 + randomNumber(3);
+        narrowAdd(item.to_hit, 1 + randomNumber(3));
+        narrowAdd(item.to_damage, 1 + randomNumber(3));
         item.special_name_id = SpecialNameIds::SN_SLAYING;
         item.cost += (item.to_hit + item.to_damage) * 250;
     }
@@ -251,13 +271,13 @@ static void cursedGloves(Inventory_t &item, int special, int level) {
         item.misc_use = (int16_t) -magicEnchantmentBonus(1, 10, level);
     }
 
-    item.to_ac -= magicEnchantmentBonus(1, 40, level);
+    narrowSubtract(item.to_ac, magicEnchantmentBonus(1, 40, level));
     item.flags |= config::treasure::flags::TR_CURSED;
     item.cost = 0;
 }
 
 static void magicalBoots(Inventory_t &item, int special, int level) {
-    item.to_ac += magicEnchantmentBonus(1, 20, level);
+    narrowAdd(item.to_ac, magicEnchantmentBonus(1, 20, level));
 
     if (!magicShouldBeEnchanted(special)) {
         return;
@@ -306,12 +326,12 @@ static void cursedBoots(Inventory_t &item, int level) {
     }
 
     item.cost = 0;
-    item.to_ac -= magicEnchantmentBonus(2, 45, level);
+    narrowSubtract(item.to_ac, magicEnchantmentBonus(2, 45, level));
     item.flags |= config::treasure::flags::TR_CURSED;
 }
 
 static void magicalHelms(Inventory_t &item, int special, int level) {
-    item.to_ac += magicEnchantmentBonus(1, 20, level);
+    narrowAdd(item.to_ac, magicEnchantmentBonus(1, 20, level));
 
     if (!magicShouldBeEnchanted(special)) {
         return;
@@ -348,7 +368,8 @@ static void magicalHelms(Inventory_t &item, int special, int level) {
         case 1:
             item.identification |= config::identification::ID_SHOW_P1;
             item.misc_use = (int16_t) randomNumber(3);
-            item.flags |= (config::treasure::flags::TR_FREE_ACT | config::treasure::flags::TR_CON | config::treasure::flags::TR_DEX | config::treasure::flags::TR_STR);
+            item.flags |= (config::treasure::flags::TR_FREE_ACT | config::treasure::flags::TR_CON |
+                           config::treasure::flags::TR_DEX | config::treasure::flags::TR_STR);
             item.special_name_id = SpecialNameIds::SN_MIGHT;
             item.cost += 1000 + item.misc_use * 500;
             break;
@@ -362,8 +383,9 @@ static void magicalHelms(Inventory_t &item, int special, int level) {
         case 3:
             item.identification |= config::identification::ID_SHOW_P1;
             item.misc_use = (int16_t) randomNumber(3);
-            item.flags |= (config::treasure::flags::TR_RES_LIGHT | config::treasure::flags::TR_RES_COLD | config::treasure::flags::TR_RES_ACID |
-                           config::treasure::flags::TR_RES_FIRE | config::treasure::flags::TR_INT);
+            item.flags |= (config::treasure::flags::TR_RES_LIGHT | config::treasure::flags::TR_RES_COLD |
+                           config::treasure::flags::TR_RES_ACID | config::treasure::flags::TR_RES_FIRE |
+                           config::treasure::flags::TR_INT);
             item.special_name_id = SpecialNameIds::SN_MAGI;
             item.cost += 3000 + item.misc_use * 500;
             break;
@@ -392,7 +414,7 @@ static void magicalHelms(Inventory_t &item, int special, int level) {
 }
 
 static void cursedHelms(Inventory_t &item, int special, int level) {
-    item.to_ac -= magicEnchantmentBonus(1, 45, level);
+    narrowSubtract(item.to_ac, magicEnchantmentBonus(1, 45, level));
     item.flags |= config::treasure::flags::TR_CURSED;
     item.cost = 0;
 
@@ -476,7 +498,7 @@ static void processRings(Inventory_t &item, int level, int cursed) {
             }
             break;
         case 19: // Increase damage
-            item.to_damage += magicEnchantmentBonus(1, 20, level);
+            narrowAdd(item.to_damage, magicEnchantmentBonus(1, 20, level));
             item.cost += item.to_damage * 100;
             if (magicShouldBeEnchanted(cursed)) {
                 item.to_damage = -item.to_damage;
@@ -485,7 +507,7 @@ static void processRings(Inventory_t &item, int level, int cursed) {
             }
             break;
         case 20: // Increase To-Hit
-            item.to_hit += magicEnchantmentBonus(1, 20, level);
+            narrowAdd(item.to_hit, magicEnchantmentBonus(1, 20, level));
             item.cost += item.to_hit * 100;
             if (magicShouldBeEnchanted(cursed)) {
                 item.to_hit = -item.to_hit;
@@ -494,7 +516,7 @@ static void processRings(Inventory_t &item, int level, int cursed) {
             }
             break;
         case 21: // Protection
-            item.to_ac += magicEnchantmentBonus(1, 20, level);
+            narrowAdd(item.to_ac, magicEnchantmentBonus(1, 20, level));
             item.cost += item.to_ac * 100;
             if (magicShouldBeEnchanted(cursed)) {
                 item.to_ac = -item.to_ac;
@@ -512,8 +534,8 @@ static void processRings(Inventory_t &item, int level, int cursed) {
             break;
         case 30: // Slaying
             item.identification |= config::identification::ID_SHOW_HIT_DAM;
-            item.to_damage += magicEnchantmentBonus(1, 25, level);
-            item.to_hit += magicEnchantmentBonus(1, 25, level);
+            narrowAdd(item.to_damage, magicEnchantmentBonus(1, 25, level));
+            narrowAdd(item.to_hit, magicEnchantmentBonus(1, 25, level));
             item.cost += (item.to_hit + item.to_damage) * 100;
             if (magicShouldBeEnchanted(cursed)) {
                 item.to_hit = -item.to_hit;
@@ -656,18 +678,18 @@ static int staffMagic(uint8_t id) {
 
 static void magicalCloak(Inventory_t &item, int special, int level) {
     if (!magicShouldBeEnchanted(special)) {
-        item.to_ac += magicEnchantmentBonus(1, 20, level);
+        narrowAdd(item.to_ac, magicEnchantmentBonus(1, 20, level));
         return;
     }
 
     if (randomNumber(2) == 1) {
         item.special_name_id = SpecialNameIds::SN_PROTECTION;
-        item.to_ac += magicEnchantmentBonus(2, 40, level);
+        narrowAdd(item.to_ac, magicEnchantmentBonus(2, 40, level));
         item.cost += 250;
         return;
     }
 
-    item.to_ac += magicEnchantmentBonus(1, 20, level);
+    narrowAdd(item.to_ac, magicEnchantmentBonus(1, 20, level));
     item.identification |= config::identification::ID_SHOW_P1;
     item.misc_use = (int16_t) randomNumber(3);
     item.flags |= config::treasure::flags::TR_STEALTH;
@@ -682,23 +704,23 @@ static void cursedCloak(Inventory_t &item, int level) {
         case 1:
             item.flags |= config::treasure::flags::TR_AGGRAVATE;
             item.special_name_id = SpecialNameIds::SN_IRRITATION;
-            item.to_ac -= magicEnchantmentBonus(1, 10, level);
+            narrowSubtract(item.to_ac, magicEnchantmentBonus(1, 10, level));
             item.identification |= config::identification::ID_SHOW_HIT_DAM;
-            item.to_hit -= magicEnchantmentBonus(1, 10, level);
-            item.to_damage -= magicEnchantmentBonus(1, 10, level);
+            narrowSubtract(item.to_hit, magicEnchantmentBonus(1, 10, level));
+            narrowSubtract(item.to_damage, magicEnchantmentBonus(1, 10, level));
             item.cost = 0;
             break;
         case 2:
             item.special_name_id = SpecialNameIds::SN_VULNERABILITY;
-            item.to_ac -= magicEnchantmentBonus(10, 100, level + 50);
+            narrowSubtract(item.to_ac, magicEnchantmentBonus(10, 100, level + 50));
             item.cost = 0;
             break;
         default:
             item.special_name_id = SpecialNameIds::SN_ENVELOPING;
-            item.to_ac -= magicEnchantmentBonus(1, 10, level);
+            narrowSubtract(item.to_ac, magicEnchantmentBonus(1, 10, level));
             item.identification |= config::identification::ID_SHOW_HIT_DAM;
-            item.to_hit -= magicEnchantmentBonus(2, 40, level + 10);
-            item.to_damage -= magicEnchantmentBonus(2, 40, level + 10);
+            narrowSubtract(item.to_hit, magicEnchantmentBonus(2, 40, level + 10));
+            narrowSubtract(item.to_damage, magicEnchantmentBonus(2, 40, level + 10));
             item.cost = 0;
             break;
     }
@@ -748,20 +770,21 @@ static void magicalChests(Inventory_t &item, int level) {
         case 15:
         case 16:
         case 17:
-            item.flags |=
-                (config::treasure::chests::CH_PARALYSED | config::treasure::chests::CH_POISON | config::treasure::chests::CH_LOSE_STR | config::treasure::chests::CH_LOCKED);
+            item.flags |= (config::treasure::chests::CH_PARALYSED | config::treasure::chests::CH_POISON |
+                           config::treasure::chests::CH_LOSE_STR | config::treasure::chests::CH_LOCKED);
             item.special_name_id = SpecialNameIds::SN_MULTIPLE_TRAPS;
             break;
         default:
-            item.flags |= (config::treasure::chests::CH_SUMMON | config::treasure::chests::CH_EXPLODE | config::treasure::chests::CH_LOCKED);
+            item.flags |= (config::treasure::chests::CH_SUMMON | config::treasure::chests::CH_EXPLODE |
+                           config::treasure::chests::CH_LOCKED);
             item.special_name_id = SpecialNameIds::SN_MULTIPLE_TRAPS;
             break;
     }
 }
 
 static void magicalProjectileAdjustment(Inventory_t &item, int special, int level) {
-    item.to_hit += magicEnchantmentBonus(1, 35, level);
-    item.to_damage += magicEnchantmentBonus(1, 35, level);
+    narrowAdd(item.to_hit, magicEnchantmentBonus(1, 35, level));
+    narrowAdd(item.to_damage, magicEnchantmentBonus(1, 35, level));
 
     // see comment for weapons
     if (magicShouldBeEnchanted(3 * special / 2)) {
@@ -812,8 +835,8 @@ static void magicalProjectileAdjustment(Inventory_t &item, int special, int leve
 }
 
 static void cursedProjectileAdjustment(Inventory_t &item, int level) {
-    item.to_hit -= magicEnchantmentBonus(5, 55, level);
-    item.to_damage -= magicEnchantmentBonus(5, 55, level);
+    narrowSubtract(item.to_hit, magicEnchantmentBonus(5, 55, level));
+    narrowSubtract(item.to_damage, magicEnchantmentBonus(5, 55, level));
     item.flags |= config::treasure::flags::TR_CURSED;
     item.cost = 0;
 }
@@ -837,7 +860,7 @@ static void magicalProjectile(Inventory_t &item, int special, int level, int cha
     item.items_count = 0;
 
     for (int i = 0; i < 7; i++) {
-        item.items_count += randomNumber(6);
+        narrowAdd(item.items_count, randomNumber(6));
     }
 
     if (missiles_counter == SHRT_MAX) {

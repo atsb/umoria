@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 // Store owner's speech text
 
@@ -11,24 +27,24 @@
 // Store owners have different characteristics for pricing and haggling
 // Note: Store owners should be added in groups, one for each store
 Owner_t store_owners[MAX_OWNERS] = {
-    {"Erick the Honest       (Human)      General Store",   250, 175, 108, 4, 0, 12},
-    {"Mauglin the Grumpy     (Dwarf)      Armory",        32000, 200, 112, 4, 5,  5},
-    {"Arndal Beast-Slayer    (Half-Elf)   Weaponsmith",   10000, 185, 110, 5, 1,  8},
-    {"Hardblow the Humble    (Human)      Temple",         3500, 175, 109, 6, 0, 15},
-    {"Ga-nat the Greedy      (Gnome)      Alchemist",     12000, 220, 115, 4, 4,  9},
-    {"Valeria Starshine      (Elf)        Magic Shop",    32000, 175, 110, 5, 2, 11},
-    {"Andy the Friendly      (Halfling)   General Store",   200, 170, 108, 5, 3, 15},
-    {"Darg-Low the Grim      (Human)      Armory",        10000, 190, 111, 4, 0,  9},
-    {"Oglign Dragon-Slayer   (Dwarf)      Weaponsmith",   32000, 195, 112, 4, 5,  8},
-    {"Gunnar the Paladin     (Human)      Temple",         5000, 185, 110, 5, 0, 23},
-    {"Mauser the Chemist     (Half-Elf)   Alchemist",     10000, 190, 111, 5, 1,  8},
-    {"Gopher the Great!      (Gnome)      Magic Shop",    20000, 215, 113, 6, 4, 10},
-    {"Lyar-el the Comely     (Elf)        General Store",   300, 165, 107, 6, 2, 18},
-    {"Mauglim the Horrible   (Half-Orc)   Armory",         3000, 200, 113, 5, 6,  9},
-    {"Ithyl-Mak the Beastly  (Half-Troll) Weaponsmith",    3000, 210, 115, 6, 7,  8},
-    {"Delilah the Pure       (Half-Elf)   Temple",        25000, 180, 107, 6, 1, 20},
-    {"Wizzle the Chaotic     (Halfling)   Alchemist",     10000, 190, 110, 6, 3,  8},
-    {"Inglorian the Mage     (Human?)     Magic Shop",    32000, 200, 110, 7, 0, 10},
+    {"Erick the Honest       (Human)      General Store",   250, 0.75, 0.08, 0.04, 0, 12},
+    {"Mauglin the Grumpy     (Dwarf)      Armory",        32000, 1.00, 0.12, 0.04, 5,  5},
+    {"Arndal Beast-Slayer    (Half-Elf)   Weaponsmith",   10000, 0.85, 0.10, 0.05, 1,  8},
+    {"Hardblow the Humble    (Human)      Temple",         3500, 0.75, 0.09, 0.06, 0, 15},
+    {"Ga-nat the Greedy      (Gnome)      Alchemist",     12000, 1.20, 0.15, 0.04, 4,  9},
+    {"Valeria Starshine      (Elf)        Magic Shop",    32000, 0.75, 0.10, 0.05, 2, 11},
+    {"Andy the Friendly      (Halfling)   General Store",   200, 0.70, 0.08, 0.05, 3, 15},
+    {"Darg-Low the Grim      (Human)      Armory",        10000, 0.90, 0.11, 0.04, 0,  9},
+    {"Oglign Dragon-Slayer   (Dwarf)      Weaponsmith",   32000, 0.95, 0.12, 0.04, 5,  8},
+    {"Gunnar the Paladin     (Human)      Temple",         5000, 0.85, 0.10, 0.05, 0, 23},
+    {"Mauser the Chemist     (Half-Elf)   Alchemist",     10000, 0.90, 0.11, 0.05, 1,  8},
+    {"Gopher the Great!      (Gnome)      Magic Shop",    20000, 1.15, 0.13, 0.06, 4, 10},
+    {"Lyar-el the Comely     (Elf)        General Store",   300, 0.65, 0.07, 0.06, 2, 18},
+    {"Mauglim the Horrible   (Half-Orc)   Armory",         3000, 1.00, 0.13, 0.05, 6,  9},
+    {"Ithyl-Mak the Beastly  (Half-Troll) Weaponsmith",    3000, 1.10, 0.15, 0.06, 7,  8},
+    {"Delilah the Pure       (Half-Elf)   Temple",        25000, 0.80, 0.07, 0.06, 1, 20},
+    {"Wizzle the Chaotic     (Halfling)   Alchemist",     10000, 0.90, 0.10, 0.06, 3,  8},
+    {"Inglorian the Mage     (Human?)     Magic Shop",    32000, 1.00, 0.10, 0.07, 0, 10},
 };
 
 const char *speech_sale_accepted[14] = {

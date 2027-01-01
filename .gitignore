@@ -69,6 +69,8 @@ dkms.conf
 *.cbp
 
 # build directories
+/build/
+/build-vcpkg/
 umoria.xcodeproj
 nbproject
 umoria

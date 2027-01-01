@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 // Player specific variable definitions
 
@@ -9,6 +25,7 @@
 
 // Player record for most player related info
 Player_t py = Player_t{};
+static vax_float_t experience_fraction;
 
 static void playerResetFlags() {
     py.flags.see_invisible = false;
@@ -114,7 +131,8 @@ void playerTeleport(int new_distance) {
             location.y += (py.pos.y - location.y) / 2;
             location.x += (py.pos.x - location.x) / 2;
         }
-    } while (dg.floor[location.y][location.x].feature_id >= MIN_CLOSED_SPACE || dg.floor[location.y][location.x].creature_id >= 2);
+    } while (dg.floor[location.y][location.x].feature_id >= MIN_CLOSED_SPACE ||
+             dg.floor[location.y][location.x].creature_id >= 2);
 
     dungeonMoveCreatureRecord(py.pos, location);
 
@@ -308,7 +326,8 @@ bool playerTestAttackHits(int attack_id, uint8_t level) {
             }
             break;
         case 13: // Steal Object
-            if (playerTestBeingHit(2, (int) level, 0, (int) py.misc.level, CLASS_MISC_HIT) && py.pack.unique_items > 0) {
+            if (playerTestBeingHit(2, (int) level, 0, (int) py.misc.level, CLASS_MISC_HIT) &&
+                py.pack.unique_items > 0) {
                 success = true;
             }
             break;
@@ -350,7 +369,8 @@ bool playerTestAttackHits(int attack_id, uint8_t level) {
             break;
         case 24: // Eat charges
             // check to make sure an object exists
-            if (playerTestBeingHit(15, (int) level, 0, py.misc.ac + py.misc.magical_ac, CLASS_MISC_HIT) && py.pack.unique_items > 0) {
+            if (playerTestBeingHit(15, (int) level, 0, py.misc.ac + py.misc.magical_ac, CLASS_MISC_HIT) &&
+                py.pack.unique_items > 0) {
                 success = true;
             }
             break;
@@ -368,11 +388,11 @@ bool playerTestAttackHits(int attack_id, uint8_t level) {
 // Note: When the player is sped up or slowed down, I simply change
 // the speed of all the monsters. This greatly simplified the logic.
 void playerChangeSpeed(int speed) {
-    py.flags.speed += speed;
+    narrowAdd(py.flags.speed, speed);
     py.flags.status |= config::player::status::PY_SPEED;
 
     for (int i = next_free_monster_id - 1; i >= config::monsters::MON_MIN_INDEX_ID; i--) {
-        monsters[i].speed += speed;
+        narrowAdd(monsters[i].speed, speed);
     }
 }
 
@@ -396,12 +416,12 @@ void playerAdjustBonusesForItem(Inventory_t const &item, int factor) {
     }
 
     if ((item.flags & config::treasure::flags::TR_SEARCH) != 0u) {
-        py.misc.chance_in_search += amount;
-        py.misc.fos -= amount;
+        narrowAdd(py.misc.chance_in_search, amount);
+        narrowSubtract(py.misc.fos, amount);
     }
 
     if ((item.flags & config::treasure::flags::TR_STEALTH) != 0u) {
-        py.misc.stealth_factor += amount;
+        narrowAdd(py.misc.stealth_factor, amount);
     }
 
     if ((item.flags & config::treasure::flags::TR_SPEED) != 0u) {
@@ -417,7 +437,7 @@ void playerAdjustBonusesForItem(Inventory_t const &item, int factor) {
     }
 
     if ((item.flags & config::treasure::flags::TR_INFRA) != 0u) {
-        py.flags.see_infra += amount;
+        narrowAdd(py.flags.see_infra, amount);
     }
 }
 
@@ -629,7 +649,8 @@ bool playerTestBeingHit(int base_to_hit, int level, int plus_to_hit, int armor_c
     playerDisturb(1, 0);
 
     // `plus_to_hit` could be less than 0 if player wielding weapon too heavy for them
-    int hit_chance = base_to_hit + plus_to_hit * BTH_PER_PLUS_TO_HIT_ADJUST + (level * class_level_adj[py.misc.class_id][attack_type_id]);
+    int hit_chance = base_to_hit + plus_to_hit * BTH_PER_PLUS_TO_HIT_ADJUST +
+                     (level * class_level_adj[py.misc.class_id][attack_type_id]);
 
     // always miss 1 out of 20, always hit 1 out of 20
     int die = randomNumber(20);
@@ -786,7 +807,8 @@ bool playerRightHandRingEmpty() {
 }
 
 bool playerIsWieldingItem() {
-    if (py.inventory[PlayerEquipment::Wield].category_id == TV_NOTHING && py.inventory[PlayerEquipment::Auxiliary].category_id == TV_NOTHING) {
+    if (py.inventory[PlayerEquipment::Wield].category_id == TV_NOTHING &&
+        py.inventory[PlayerEquipment::Auxiliary].category_id == TV_NOTHING) {
         return false;
     }
     return true;
@@ -870,7 +892,8 @@ void playerGainSpells() {
 
     if (new_spells == 0) {
         vtype_t tmp_str = {'\0'};
-        (void) snprintf(tmp_str, MORIA_MESSAGE_SIZE, "You can't learn any new %ss!", (stat == PlayerAttr::A_INT ? "spell" : "prayer"));
+        (void) snprintf(tmp_str, MORIA_MESSAGE_SIZE, "You can't learn any new %ss!",
+                        (stat == PlayerAttr::A_INT ? "spell" : "prayer"));
         printMessage(tmp_str);
 
         game.player_free_turn = true;
@@ -954,7 +977,8 @@ void playerGainSpells() {
             last_known++;
 
             vtype_t tmp_str = {'\0'};
-            (void) snprintf(tmp_str, MORIA_MESSAGE_SIZE, "You have learned the prayer of %s.", spell_names[spell_bank[id] + offset]);
+            (void) snprintf(tmp_str, MORIA_MESSAGE_SIZE, "You have learned the prayer of %s.",
+                            spell_names[spell_bank[id] + offset]);
             printMessage(tmp_str);
 
             for (; id <= spell_id - 1; id++) {
@@ -1013,14 +1037,9 @@ void playerGainMana(int stat) {
         // mana can be zero when creating character
         if (py.misc.mana != new_mana) {
             if (py.misc.mana != 0) {
-                // change current mana proportionately to change of max mana,
-                // divide first to avoid overflow, little loss of accuracy
-                int32_t value = (((int32_t) py.misc.current_mana << 16) + py.misc.current_mana_fraction) / py.misc.mana * new_mana;
-                py.misc.current_mana = (int16_t) (value >> 16);
-                py.misc.current_mana_fraction = (uint16_t) (value & 0xFFFF);
+                py.misc.current_mana = py.misc.current_mana / py.misc.mana * new_mana;
             } else {
-                py.misc.current_mana = (int16_t) new_mana;
-                py.misc.current_mana_fraction = 0;
+                py.misc.current_mana = new_mana;
             }
 
             py.misc.mana = (int16_t) new_mana;
@@ -1043,7 +1062,8 @@ int playerWeaponCriticalBlow(int weapon_weight, int plus_to_hit, int damage, int
 
     // Weight of weapon, plusses to hit, and character level all
     // contribute to the chance of a critical
-    if (randomNumber(5000) <= weapon_weight + 5 * plus_to_hit + (class_level_adj[py.misc.class_id][attack_type_id] * py.misc.level)) {
+    if (randomNumber(5000) <=
+        weapon_weight + 5 * plus_to_hit + (class_level_adj[py.misc.class_id][attack_type_id] * py.misc.level)) {
         weapon_weight += randomNumber(650);
 
         if (weapon_weight < 400) {
@@ -1068,29 +1088,24 @@ int playerWeaponCriticalBlow(int weapon_weight, int plus_to_hit, int damage, int
 bool playerSavingThrow() {
     int class_level_adjustment = class_level_adj[py.misc.class_id][PlayerClassLevelAdj::SAVE] * py.misc.level / 3;
 
-    int saving = py.misc.saving_throw + playerStatAdjustmentWisdomIntelligence(PlayerAttr::A_WIS) + class_level_adjustment;
+    int saving =
+        py.misc.saving_throw + playerStatAdjustmentWisdomIntelligence(PlayerAttr::A_WIS) + class_level_adjustment;
 
     return randomNumber(100) <= saving;
 }
 
 void playerGainKillExperience(Creature_t const &creature) {
-    int32_t exp = creature.kill_exp_value * creature.level;
+    vax_float_t accumulated =
+        vax_float_t(creature.kill_exp_value) * ((vax_float_t(creature.level) + 0.1) / py.misc.level);
+    int32_t gained = accumulated.trunc();
+    experience_fraction += accumulated - gained;
 
-    int32_t quotient = exp / py.misc.level;
-    int32_t remainder = exp % py.misc.level;
-
-    remainder *= 0x10000L;
-    remainder /= py.misc.level;
-    remainder += py.misc.exp_fraction;
-
-    if (remainder >= 0x10000L) {
-        quotient++;
-        py.misc.exp_fraction = (uint16_t) (remainder - 0x10000L);
-    } else {
-        py.misc.exp_fraction = (uint16_t) remainder;
+    if (experience_fraction > 1.0) {
+        gained++;
+        experience_fraction -= 1.0;
     }
 
-    py.misc.exp += quotient;
+    py.misc.exp += gained;
 }
 
 static void playerCalculateToHitBlows(int weapon_id, int weapon_weight, int &blows, int &total_to_hit) {
@@ -1155,7 +1170,8 @@ static void playerAttackMonster(Coord_t coord) {
     // Loop for number of blows, trying to hit the critter.
     // Note: blows will always be greater than 0 at the start of the loop -MRC-
     for (int i = blows; i > 0; i--) {
-        if (!playerTestBeingHit(base_to_hit, (int) py.misc.level, total_to_hit, (int) creature.ac, PlayerClassLevelAdj::BTH)) {
+        if (!playerTestBeingHit(base_to_hit, (int) py.misc.level, total_to_hit, (int) creature.ac,
+                                PlayerClassLevelAdj::BTH)) {
             (void) snprintf(msg, MORIA_MESSAGE_SIZE, "You miss %s.", name);
             printMessage(msg);
             continue;
@@ -1184,7 +1200,8 @@ static void playerAttackMonster(Coord_t coord) {
 
             printMessage("Your hands stop glowing.");
 
-            if (((creature.defenses & config::monsters::defense::CD_NO_SLEEP) != 0) || randomNumber(MON_MAX_LEVELS) < creature.level) {
+            if (((creature.defenses & config::monsters::defense::CD_NO_SLEEP) != 0) ||
+                randomNumber(MON_MAX_LEVELS) < creature.level) {
                 (void) snprintf(msg, MORIA_MESSAGE_SIZE, "%s is unaffected.", name);
             } else {
                 (void) snprintf(msg, MORIA_MESSAGE_SIZE, "%s appears confused.", name);
@@ -1197,7 +1214,8 @@ static void playerAttackMonster(Coord_t coord) {
             printMessage(msg);
 
             if (monster.lit && randomNumber(4) == 1) {
-                creature_recall[monster.creature_id].defenses |= creature.defenses & config::monsters::defense::CD_NO_SLEEP;
+                creature_recall[monster.creature_id].defenses |=
+                    creature.defenses & config::monsters::defense::CD_NO_SLEEP;
             }
         }
 
@@ -1230,7 +1248,7 @@ static int16_t playerLockPickingSkill() {
     int16_t skill = py.misc.disarm;
 
     skill += 2 * playerDisarmAdjustment();
-    skill += playerStatAdjustmentWisdomIntelligence(PlayerAttr::A_INT);
+    narrowAdd(skill, playerStatAdjustmentWisdomIntelligence(PlayerAttr::A_INT));
     skill += class_level_adj[py.misc.class_id][PlayerClassLevelAdj::DISARM] * py.misc.level / 3;
 
     return skill;
@@ -1332,7 +1350,8 @@ void playerOpenClosedObject() {
     Tile_t const &tile = dg.floor[coord.y][coord.x];
     Inventory_t const &item = game.treasure.list[tile.treasure_id];
 
-    if (tile.creature_id > 1 && tile.treasure_id != 0 && (item.category_id == TV_CLOSED_DOOR || item.category_id == TV_CHEST)) {
+    if (tile.creature_id > 1 && tile.treasure_id != 0 &&
+        (item.category_id == TV_CLOSED_DOOR || item.category_id == TV_CHEST)) {
         objectBlockedByMonster(tile.creature_id);
     } else if (tile.treasure_id != 0) {
         if (item.category_id == TV_CLOSED_DOOR) {
@@ -1462,7 +1481,8 @@ static void eliminateKnownSpellsGreaterThanLevel(Spell_t *msp_ptr, const char *p
                 py.flags.spells_forgotten |= mask;
 
                 vtype_t msg = {'\0'};
-                (void) snprintf(msg, MORIA_MESSAGE_SIZE, "You have forgotten the %s of %s.", p, spell_names[i + offset]);
+                (void) snprintf(msg, MORIA_MESSAGE_SIZE, "You have forgotten the %s of %s.", p,
+                                spell_names[i + offset]);
                 printMessage(msg);
             } else {
                 break;
@@ -1536,7 +1556,8 @@ static int rememberForgottenSpells(Spell_t *msp_ptr, int allowed_spells, int new
                 py.flags.spells_learnt |= mask;
 
                 vtype_t msg = {'\0'};
-                (void) snprintf(msg, MORIA_MESSAGE_SIZE, "You have remembered the %s of %s.", p, spell_names[order_id + offset]);
+                (void) snprintf(msg, MORIA_MESSAGE_SIZE, "You have remembered the %s of %s.", p,
+                                spell_names[order_id + offset]);
                 printMessage(msg);
             } else {
                 allowed_spells++;
@@ -1595,7 +1616,8 @@ static void forgetSpells(int new_spells, const char *p, int offset) {
             new_spells++;
 
             vtype_t msg = {'\0'};
-            (void) snprintf(msg, MORIA_MESSAGE_SIZE, "You have forgotten the %s of %s.", p, spell_names[order_id + offset]);
+            (void) snprintf(msg, MORIA_MESSAGE_SIZE, "You have forgotten the %s of %s.", p,
+                            spell_names[order_id + offset]);
             printMessage(msg);
         }
     }
