@@ -1,7 +1,6 @@
 .idea
 
 # CMake
-Makefile
 CMakeCache.txt
 CMakeFiles
 CMakeScripts

@@ -361,14 +361,8 @@ static void requestAndShowInventoryScreen(bool recoverScreen) {
     if (game.doing_inventory_command == 0) {
         game.screen.screen_left_pos = 50;
         game.screen.screen_bottom_pos = 0;
-<<<<<<< Updated upstream
         game.screen.current_screen_id = Screen::Blank; // this forces exit of inventoryExecuteCommand() if selecting is not set true
         return;
-=======
-        game.screen.current_screen_id =
-            Screen::Blank; // this forces exit of inventoryExecuteCommand() if selecting is not set true
-        return true;
->>>>>>> Stashed changes
     }
 
     // Take up where we left off after a previous inventory command. -CJS-

@@ -247,7 +247,6 @@ if(MSVC)
     add_definitions(-Dssize_t=SSIZE_T)
 endif(MSVC)
 
-<<<<<<< Updated upstream
 # This is horrible, but needed bacause `find_package()` doesn't use the
 # include/lib inside the /mingw32 or /mingw64 directories, and with
 # `ncurses-devel` installed, it won't compile.
@@ -263,10 +262,8 @@ elseif ((MSYS OR MINGW) AND NOT "$ENV{MINGW}" STREQUAL "")
 
     set(CURSES_INCLUDE_DIR "/$ENV{MINGW}/include/")
     set(CURSES_LIBRARIES "/$ENV{MINGW}/lib/libncurses.a")
-=======
-if (DEFINED CURSES_INCLUDE_DIR AND DEFINED CURSES_LIBRARIES)
+elseif (DEFINED CURSES_INCLUDE_DIR AND DEFINED CURSES_LIBRARIES)
     message(STATUS "NOTE: Using user-specified Curses: ${CURSES_LIBRARIES}")
->>>>>>> Stashed changes
 else ()
     message(STATUS "NOTE: Locating the platform Curses implementation...")
     set(CURSES_NEED_NCURSES TRUE)
