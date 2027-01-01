@@ -23,7 +23,9 @@
 
 #include "headers.h"
 
+#include <charconv>
 #include <sstream>
+#include <system_error>
 
 // lets anyone enter wizard mode after a disclaimer... -JEW-
 bool enterWizardMode() {
@@ -540,22 +542,26 @@ void wizardCreateObjects() {
         return;
     }
 
-    // can't be constant string, this causes problems with
-    // the GCC compiler and some scanf routines.
-    char pattern[4];
+    const char *flags_begin = input;
+    if (flags_begin[0] == '0' && (flags_begin[1] == 'x' || flags_begin[1] == 'X')) {
+        flags_begin += 2;
+    }
 
-    (void) strcpy(pattern, "%lx");
-
-    int32_t input_number;
-    (void) sscanf(input, pattern, &input_number);
-    item.flags = (uint32_t) input_number;
+    uint32_t input_flags = 0;
+    const char *flags_end = input + strlen(input);
+    auto parse_result = std::from_chars(flags_begin, flags_end, input_flags, 16);
+    if (parse_result.ec != std::errc{} || parse_result.ptr != flags_end) {
+        printMessage("Invalid hexadecimal flags.");
+        return;
+    }
+    item.flags = input_flags;
 
     putStringClearToEOL("Cost : ", Coord_t{0, 0});
     if (!getStringInput(input, Coord_t{0, 9}, 8)) {
         return;
     }
-    if (stringToNumber(input, input_number)) {
-        item.cost = input_number;
+    if (stringToNumber(input, number)) {
+        item.cost = number;
     }
 
     putStringClearToEOL("Level : ", Coord_t{0, 0});
