@@ -697,10 +697,13 @@ void itemDescription(obj_desc_t description, Inventory_t const &item, bool add_p
 
     obj_desc_t tmp_val = {'\0'};
 
-    if (modstr != CNIL) {
-        (void) snprintf(tmp_val, MORIA_OBJ_DESC_SIZE, basenm, modstr);
+    const char *modifier_placeholder = strstr(basenm, "%s");
+    if (modstr != CNIL && modifier_placeholder != nullptr) {
+        int prefix_length = (int) (modifier_placeholder - basenm);
+        (void) snprintf(tmp_val, MORIA_OBJ_DESC_SIZE, "%.*s%s%s", prefix_length, basenm, modstr,
+                        modifier_placeholder + 2);
     } else {
-        (void) strcpy(tmp_val, basenm);
+        (void) snprintf(tmp_val, MORIA_OBJ_DESC_SIZE, "%s", basenm);
     }
 
     if (append_name) {
