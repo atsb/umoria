@@ -21,7 +21,6 @@
 
 // Terminal I/O code, uses the curses package
 
-#include <cstdlib>
 #include "headers.h"
 #include "curses.h"
 

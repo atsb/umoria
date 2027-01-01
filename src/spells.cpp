@@ -42,7 +42,7 @@ static bool spellGetId(int *spell_ids, int number_of_choices, int &spell_id, int
         offset = config::spells::NAME_OFFSET_PRAYERS;
     }
 
-    char spellChoice;
+    char spellChoice = '\0';
     while (!spell_found && getMenuItemId(str, spellChoice)) {
         if (isupper((int) spellChoice) != 0) {
             spell_id = spellChoice - 'A' + first_spell;

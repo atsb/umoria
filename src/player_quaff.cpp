@@ -280,18 +280,12 @@ static bool playerDrinkPotion(uint32_t flags, uint8_t item_type) {
                     identified = true;
                 }
                 narrowAdd(py.flags.heroism, randomNumber(25) + 25);
-                if ((py.flags.status & config::player::status::PY_HERO) == 0) {
-                    playerActivateHeroism();
-                }
                 break;
             case PotionSpellTypes::SuperHeroism:
                 if (py.flags.super_heroism == 0) {
                     identified = true;
                 }
                 narrowAdd(py.flags.super_heroism, randomNumber(25) + 25);
-                if ((py.flags.status & config::player::status::PY_SHERO) == 0) {
-                    playerActivateSuperHeroism();
-                }
                 break;
             case PotionSpellTypes::Boldness:
                 identified = playerRemoveFear();

@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.6 FATAL_ERROR)
+cmake_minimum_required(VERSION 3.20 FATAL_ERROR)
 
 # Do not allow in-source builds
 if (${CMAKE_SOURCE_DIR} STREQUAL "${PROJECT_SOURCE_DIR}/src")
@@ -23,52 +23,15 @@ else ()
 endif ()
 
 # Compiler settings
-set(CMAKE_CXX_STANDARD 14)
+set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED on)
-
-#
-# Core set of warnings
-#
-# set(cxx_warnings "-Wall")
-# set(cxx_warnings "${cxx_warnings} -Wextra")
-# set(cxx_warnings "${cxx_warnings} -Wpedantic")
-# set(cxx_warnings "${cxx_warnings} -Wshadow")
-# set(cxx_warnings "${cxx_warnings} -Werror")
-# set(cxx_warnings "${cxx_warnings} -pedantic-errors")
-# set(cxx_warnings "${cxx_warnings} -Weffc++ ")
-
-# Additional warnings
-# set(cxx_warnings "${cxx_warnings} -Wcast-align")
-# set(cxx_warnings "${cxx_warnings} -Wdisabled-optimization")
-# set(cxx_warnings "${cxx_warnings} -Wfloat-equal")
-# set(cxx_warnings "${cxx_warnings} -Winline")
-# set(cxx_warnings "${cxx_warnings} -Winvalid-pch")
-# set(cxx_warnings "${cxx_warnings} -Wmissing-format-attribute")
-# set(cxx_warnings "${cxx_warnings} -Wmissing-include-dirs")
-# set(cxx_warnings "${cxx_warnings} -Wpacked")
-# set(cxx_warnings "${cxx_warnings} -Wredundant-decls")
-# set(cxx_warnings "${cxx_warnings} -Wswitch-default")
-# set(cxx_warnings "${cxx_warnings} -Wswitch-enum")
-# set(cxx_warnings "${cxx_warnings} -Wunreachable-code")
-# set(cxx_warnings "${cxx_warnings} -Wwrite-strings")
-# set(cxx_warnings "${cxx_warnings} -Wno-deprecated-declarations")
-
-# Some very strict warnings, that will be nice to use, but require some hefty refactoring
-# set(cxx_warnings "${cxx_warnings} -Wcast-qual")
-# set(cxx_warnings "${cxx_warnings} -Wconversion")
-# set(cxx_warnings "${cxx_warnings} -Wformat=2")
-# set(cxx_warnings "${cxx_warnings} -Wpadded")
-# set(cxx_warnings "${cxx_warnings} -Wstrict-overflow")
-# set(cxx_warnings "${cxx_warnings} -fno-strict-aliasing")
-
-set(cxx_warnings "${cxx_warnings} -Wno-format-overflow")
-set(cxx_warnings "${cxx_warnings} -Wno-format-truncation")
+set(CMAKE_CXX_EXTENSIONS off)
 
 #
 # Set the flags and warnings for the debug/release builds
 #
-set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -g3 -O0 ${cxx_warnings}")
-set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -O2 ${cxx_warnings}")
+set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -g3 -O0")
+set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -O2")
 
 
 #
@@ -237,6 +200,14 @@ set(resources ${data_files} ${support_files})
 
 # Also add resources to the target so they are visible in the IDE
 add_executable(umoria ${source_files} ${resources})
+
+if (MSVC)
+    target_compile_options(umoria PRIVATE /W4 /WX /permissive-)
+elseif (CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(umoria PRIVATE -Wall -Wextra -Wpedantic -Wshadow -Werror)
+else ()
+    message(FATAL_ERROR "Strict warning flags are not configured for ${CMAKE_CXX_COMPILER_ID}.")
+endif ()
 
 
 #

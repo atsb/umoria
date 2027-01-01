@@ -37,7 +37,7 @@ The supported platform list above reflects the current C++ build targets.
 
 The Makefile installs CMake and curses development dependencies through the
 native package manager when they are missing. This may require administrator
-privileges. A C++14 compiler and `make` are also required.
+privileges. CMake 3.20 or later, a C++23 compiler, and `make` are also required.
 
 ### Linux and BSD
 

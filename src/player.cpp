@@ -941,7 +941,7 @@ void playerGainSpells() {
         terminalSaveScreen();
         displaySpellsList(spell_bank, spell_id, false, -1);
 
-        char query;
+        char query = '\0';
         while ((new_spells != 0) && getMenuItemId("Learn which spell?", query)) {
             int c = query - 'a';
 

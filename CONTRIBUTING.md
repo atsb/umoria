@@ -25,7 +25,7 @@ First, and most importantly, the current goal of the project is to not implement
 
 Perhaps at a future date gameplay changes will be considered, but for the moment it should not change.
 
-The focus of current work has been on cleaning up the code base; using _modern_ C/C++ coding styles, updating to compile against C++14, breaking up the many large and complex functions to create smaller more manageable blocks of code. Along with making the code easier to understand these changes will also make any future features easier to implement. One idea is to switch from NCurses to SDL to allow mouse support to be added.
+The focus of current work has been on cleaning up the code base; using _modern_ C/C++ coding styles, updating to compile against C++23, breaking up the many large and complex functions to create smaller more manageable blocks of code. Along with making the code easier to understand these changes will also make any future features easier to implement. One idea is to switch from NCurses to SDL to allow mouse support to be added.
 
 
 ## How Can I Contribute?
