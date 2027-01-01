@@ -202,9 +202,12 @@ set(resources ${data_files} ${support_files})
 add_executable(umoria ${source_files} ${resources})
 
 if (MSVC)
-    target_compile_options(umoria PRIVATE /W4 /WX /permissive-)
+    target_compile_options(umoria PRIVATE /W4 /WX /permissive- /w14242 /w14254 /w14287 /w14826)
 elseif (CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-    target_compile_options(umoria PRIVATE -Wall -Wextra -Wpedantic -Wshadow -Werror)
+    target_compile_options(umoria PRIVATE
+        -Wall -Wextra -Wpedantic -Wshadow -Werror
+        -Wformat=2 -Wcast-align -Wdouble-promotion -Wnull-dereference
+    )
 else ()
     message(FATAL_ERROR "Strict warning flags are not configured for ${CMAKE_CXX_COMPILER_ID}.")
 endif ()
