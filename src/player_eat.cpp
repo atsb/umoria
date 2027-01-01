@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 // Food code
 
@@ -64,27 +80,27 @@ void playerEat() {
     while (item_flags != 0) {
         switch ((FoodMagicTypes) (getAndClearFirstBit(item_flags) + 1)) {
             case FoodMagicTypes::Poison:
-                py.flags.poisoned += randomNumber(10) + item->depth_first_found;
+                narrowAdd(py.flags.poisoned, randomNumber(10) + item->depth_first_found);
                 identified = true;
                 break;
             case FoodMagicTypes::Blindness:
-                py.flags.blind += randomNumber(250) + 10 * item->depth_first_found + 100;
+                narrowAdd(py.flags.blind, randomNumber(250) + 10 * item->depth_first_found + 100);
                 drawCavePanel();
                 printMessage("A veil of darkness surrounds you.");
                 identified = true;
                 break;
             case FoodMagicTypes::Paranoia:
-                py.flags.afraid += randomNumber(10) + item->depth_first_found;
+                narrowAdd(py.flags.afraid, randomNumber(10) + item->depth_first_found);
                 printMessage("You feel terrified!");
                 identified = true;
                 break;
             case FoodMagicTypes::Confusion:
-                py.flags.confused += randomNumber(10) + item->depth_first_found;
+                narrowAdd(py.flags.confused, randomNumber(10) + item->depth_first_found);
                 printMessage("You feel drugged.");
                 identified = true;
                 break;
             case FoodMagicTypes::Hallucination:
-                py.flags.image += randomNumber(200) + 25 * item->depth_first_found + 200;
+                narrowAdd(py.flags.image, randomNumber(200) + 25 * item->depth_first_found + 200);
                 printMessage("You feel drugged.");
                 identified = true;
                 break;
@@ -211,7 +227,7 @@ void playerEat() {
         if (!itemSetColorlessAsIdentified(item->category_id, item->sub_category_id, item->identification)) {
             // use identified it, gain experience
             // round half-way case up
-            py.misc.exp += (item->depth_first_found + (py.misc.level >> 1)) / py.misc.level;
+            py.misc.exp += (vax_float_t(item->depth_first_found) / py.misc.level).round();
 
             displayCharacterExperience();
 
@@ -238,7 +254,7 @@ void playerIngestFood(int amount) {
         py.flags.food = 0;
     }
 
-    py.flags.food += amount;
+    narrowAdd(py.flags.food, amount);
 
     if (py.flags.food > config::player::PLAYER_FOOD_MAX) {
         printMessage("You are bloated from overeating.");
@@ -251,7 +267,7 @@ void playerIngestFood(int amount) {
         }
         int penalty = extra / 50;
 
-        py.flags.slow += penalty;
+        narrowAdd(py.flags.slow, penalty);
 
         if (extra == amount) {
             py.flags.food = (int16_t) (py.flags.food - amount + penalty);

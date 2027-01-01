@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 // Save and restore games and monster memory info
 
@@ -64,7 +80,9 @@ bool saveGame() {
         printMessage(output.c_str());
 
         int i = 0;
-        if (access(config::files::save_game.c_str(), 0) < 0 || !getInputConfirmation("File exists. Delete old save file?") || (i = unlink(config::files::save_game.c_str())) < 0) {
+        if (access(config::files::save_game.c_str(), 0) < 0 ||
+            !getInputConfirmation("File exists. Delete old save file?") ||
+            (i = unlink(config::files::save_game.c_str())) < 0) {
             if (i < 0) {
                 output = "Can't delete '" + config::files::save_game + "'";
                 printMessage(output.c_str());
@@ -137,7 +155,8 @@ static bool svWrite() {
 
     for (int i = 0; i < MON_MAX_CREATURES; i++) {
         Recall_t &r = creature_recall[i];
-        if (r.movement || r.defenses || r.kills || r.spells || r.deaths || r.attacks[0] || r.attacks[1] || r.attacks[2] || r.attacks[3]) {
+        if (r.movement || r.defenses || r.kills || r.spells || r.deaths || r.attacks[0] || r.attacks[1] ||
+            r.attacks[2] || r.attacks[3]) {
             wrShort((uint16_t) i);
             wrLong(r.movement);
             wrLong(r.spells);
@@ -160,7 +179,6 @@ static bool svWrite() {
     wrLong((uint32_t) py.misc.au);
     wrLong((uint32_t) py.misc.max_exp);
     wrLong((uint32_t) py.misc.exp);
-    wrShort(py.misc.exp_fraction);
     wrShort(py.misc.age);
     wrShort(py.misc.height);
     wrShort(py.misc.weight);
@@ -187,11 +205,9 @@ static bool svWrite() {
     wrByte(py.misc.class_id);
     wrByte(py.misc.race_id);
     wrByte(py.misc.hit_die);
-    wrByte(py.misc.experience_factor);
-    wrShort((uint16_t) py.misc.current_mana);
-    wrShort(py.misc.current_mana_fraction);
-    wrShort((uint16_t) py.misc.current_hp);
-    wrShort(py.misc.current_hp_fraction);
+    wrLong(py.misc.experience_factor.rawBits());
+    wrLong(py.misc.current_mana.rawBits());
+    wrLong(py.misc.current_hp.rawBits());
     for (auto &entry : py.misc.history) {
         wrString(entry);
     }
@@ -355,7 +371,8 @@ static bool svWrite() {
 
     for (auto &row : dg.floor) {
         for (auto tile : row) {
-            auto char_tmp = (uint8_t) (tile.feature_id | (tile.perma_lit_room << 4) | (tile.field_mark << 5) | (tile.permanent_light << 6) | (tile.temporary_light << 7));
+            auto char_tmp = (uint8_t) (tile.feature_id | (tile.perma_lit_room << 4) | (tile.field_mark << 5) |
+                                       (tile.permanent_light << 6) | (tile.temporary_light << 7));
 
             if (char_tmp != prev_char || count == UCHAR_MAX) {
                 wrByte((uint8_t) count);
@@ -399,7 +416,9 @@ static bool saveChar(const std::string &filename) {
 
     int fd = open(filename.c_str(), O_RDWR | O_CREAT | O_EXCL, 0600);
 
-    if (fd < 0 && access(filename.c_str(), 0) >= 0 && ((from_save_file != 0) || (game.wizard_mode && getInputConfirmation("Can't make new save file. Overwrite old?")))) {
+    if (fd < 0 && access(filename.c_str(), 0) >= 0 &&
+        ((from_save_file != 0) ||
+         (game.wizard_mode && getInputConfirmation("Can't make new save file. Overwrite old?")))) {
         (void) chmod(filename.c_str(), 0600);
         fd = open(filename.c_str(), O_RDWR | O_TRUNC, 0600);
     }
@@ -485,7 +504,8 @@ bool loadGame(bool &generate) {
     if (dg.game_turn >= 0) {
         printMessage("IMPOSSIBLE! Attempt to restore while still alive!");
     } else if ((fd = open(config::files::save_game.c_str(), O_RDONLY, 0)) < 0 &&
-               (chmod(config::files::save_game.c_str(), 0400) < 0 || (fd = open(config::files::save_game.c_str(), O_RDONLY, 0)) < 0)) {
+               (chmod(config::files::save_game.c_str(), 0400) < 0 ||
+                (fd = open(config::files::save_game.c_str(), O_RDONLY, 0)) < 0)) {
         // Allow restoring a file belonging to someone else, if we can delete it.
         // Hence first try to read without doing a chmod.
 
@@ -518,8 +538,8 @@ bool loadGame(bool &generate) {
 
         xor_byte = getByte();
 
-        if (!validGameVersion(version_maj, version_min, patch_level)) {
-            putStringClearToEOL("Sorry. This save file is from a different version of umoria.", Coord_t{2, 0});
+        if (!isCurrentGameVersion(version_maj, version_min, patch_level)) {
+            putStringClearToEOL("Save file format changed; this save cannot be restored.", Coord_t{2, 0});
             goto error;
         }
 
@@ -562,7 +582,8 @@ bool loadGame(bool &generate) {
         if (game.to_be_wizard && ((l & 0x40000000L) != 0)) {
             printMessage("Sorry, this character is retired from moria.");
             printMessage("You can not resurrect a retired character.");
-        } else if (game.to_be_wizard && ((l & 0x80000000L) != 0) && getInputConfirmation("Resurrect a dead character?")) {
+        } else if (game.to_be_wizard && ((l & 0x80000000L) != 0) &&
+                   getInputConfirmation("Resurrect a dead character?")) {
             l &= ~0x80000000L;
         }
 
@@ -572,7 +593,6 @@ bool loadGame(bool &generate) {
             py.misc.au = rdLong();
             py.misc.max_exp = rdLong();
             py.misc.exp = rdLong();
-            py.misc.exp_fraction = rdShort();
             py.misc.age = rdShort();
             py.misc.height = rdShort();
             py.misc.weight = rdShort();
@@ -599,11 +619,9 @@ bool loadGame(bool &generate) {
             py.misc.class_id = rdByte();
             py.misc.race_id = rdByte();
             py.misc.hit_die = rdByte();
-            py.misc.experience_factor = rdByte();
-            py.misc.current_mana = rdShort();
-            py.misc.current_mana_fraction = rdShort();
-            py.misc.current_hp = rdShort();
-            py.misc.current_hp_fraction = rdShort();
+            py.misc.experience_factor = vax_float_t::fromRawBits(rdLong());
+            py.misc.current_mana = vax_float_t::fromRawBits(rdLong());
+            py.misc.current_hp = vax_float_t::fromRawBits(rdLong());
             for (auto &entry : py.misc.history) {
                 rdString(entry);
             }
@@ -725,7 +743,6 @@ bool loadGame(bool &generate) {
                 putStringClearToEOL("Attempting a resurrection!", Coord_t{0, 0});
                 if (py.misc.current_hp < 0) {
                     py.misc.current_hp = 0;
-                    py.misc.current_hp_fraction = 0;
                 }
 
                 // don't let them starve to death immediately
@@ -873,7 +890,7 @@ bool loadGame(bool &generate) {
 
             if (panic_save) {
                 printMessage("This game is from a panic save.  Score will not be added to scoreboard.");
-            } else if ((!game.noscore) & 0x04) {
+            } else if ((game.noscore & 0x04) != 0) {
                 printMessage("This character is already on the scoreboard; it will not be scored again.");
                 game.noscore |= 0x4;
             }
@@ -910,14 +927,6 @@ bool loadGame(bool &generate) {
             if (game.noscore != 0) {
                 printMessage("This save file cannot be used to get on the score board.");
             }
-            if (validGameVersion(version_maj, version_min, patch_level) && !isCurrentGameVersion(version_maj, version_min, patch_level)) {
-                std::string msg = "Save file version ";
-                msg += std::to_string(version_maj) + "." + std::to_string(version_min);
-                msg += " accepted on game version ";
-                msg += std::to_string(CURRENT_VERSION_MAJOR) + "." + std::to_string(CURRENT_VERSION_MINOR) + ".";
-                printMessage(msg.c_str());
-            }
-
             // if false: only restored options and monster memory.
             return dg.game_turn >= 0;
         }

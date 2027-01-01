@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 // The running algorithm: -CJS-
 
@@ -105,13 +121,16 @@ static void playerBashAttack(Coord_t coord) {
         base_to_hit -= py.misc.level * class_level_adj[py.misc.class_id][PlayerClassLevelAdj::BTH] / 2;
     }
 
-    if (playerTestBeingHit(base_to_hit, (int) py.misc.level, (int) py.stats.used[PlayerAttr::A_DEX], (int) creature.ac, PlayerClassLevelAdj::BTH)) {
+    if (playerTestBeingHit(base_to_hit, (int) py.misc.level, (int) py.stats.used[PlayerAttr::A_DEX], (int) creature.ac,
+                           PlayerClassLevelAdj::BTH)) {
         vtype_t msg = {'\0'};
         (void) snprintf(msg, MORIA_MESSAGE_SIZE, "You hit %s.", name);
         printMessage(msg);
 
         int damage = diceRoll(py.inventory[PlayerEquipment::Arm].damage);
-        damage = playerWeaponCriticalBlow(py.inventory[PlayerEquipment::Arm].weight / 4 + py.stats.used[PlayerAttr::A_STR], 0, damage, PlayerClassLevelAdj::BTH);
+        damage =
+            playerWeaponCriticalBlow(py.inventory[PlayerEquipment::Arm].weight / 4 + py.stats.used[PlayerAttr::A_STR],
+                                     0, damage, PlayerClassLevelAdj::BTH);
         damage += py.misc.weight / 60;
         damage += 3;
 
@@ -137,7 +156,7 @@ static void playerBashAttack(Coord_t coord) {
             }
 
             if (100 + randomNumber(400) + randomNumber(400) > monster.hp + avg_max_hp) {
-                monster.stunned_amount += randomNumber(3) + 1;
+                narrowAdd(monster.stunned_amount, randomNumber(3) + 1);
                 if (monster.stunned_amount > 24) {
                     monster.stunned_amount = 24;
                 }

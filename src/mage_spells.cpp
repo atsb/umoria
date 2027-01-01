@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 // Code for mage spells
 
@@ -179,7 +195,7 @@ static void castSpell(int spell_id) {
             }
             break;
         case MageSpellId::HasteSelf:
-            py.flags.fast += randomNumber(20) + py.misc.level;
+            narrowAdd(py.flags.fast, randomNumber(20) + py.misc.level);
             break;
         case MageSpellId::FireBall:
             if (getDirectionWithMemory(CNIL, dir)) {
@@ -248,12 +264,12 @@ void getAndCastMagicSpell() {
         return;
     }
 
-    if (magic_spell.mana_required > py.misc.current_mana) {
+    if (vax_float_t(magic_spell.mana_required) > py.misc.current_mana) {
         printMessage("You faint from the effort!");
 
-        py.flags.paralysis = (int16_t) randomNumber((5 * (magic_spell.mana_required - py.misc.current_mana)));
+        py.flags.paralysis =
+            (int16_t) randomNumber((5 * (vax_float_t(magic_spell.mana_required) - py.misc.current_mana).trunc()));
         py.misc.current_mana = 0;
-        py.misc.current_mana_fraction = 0;
 
         if (randomNumber(3) == 1) {
             printMessage("You have damaged your health!");
@@ -281,8 +297,8 @@ int spellChanceOfSuccess(int spell_id) {
 
     chance -= 3 * (playerStatAdjustmentWisdomIntelligence(stat) - 1);
 
-    if (spell.mana_required > py.misc.current_mana) {
-        chance += 5 * (spell.mana_required - py.misc.current_mana);
+    if (vax_float_t(spell.mana_required) > py.misc.current_mana) {
+        chance += 5 * (vax_float_t(spell.mana_required) - py.misc.current_mana).trunc();
     }
 
     if (chance > 95) {

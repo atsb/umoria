@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 // Player functions related to traps
 
@@ -9,8 +25,7 @@
 
 static int playerTrapDisarmAbility() {
     int ability = py.misc.disarm;
-    ability += 2;
-    ability *= playerDisarmAdjustment();
+    ability += 2 * playerDisarmAdjustment();
     ability += playerStatAdjustmentWisdomIntelligence(PlayerAttr::A_INT);
     ability += class_level_adj[py.misc.class_id][PlayerClassLevelAdj::DISARM] * py.misc.level / 3;
 
@@ -57,7 +72,7 @@ static void playerDisarmFloorTrap(Coord_t coord, int total, int level, int dir, 
     // make sure we move onto the trap even if confused
     py.flags.confused = 0;
     playerMove(dir, false);
-    py.flags.confused += confused;
+    narrowAdd(py.flags.confused, confused);
 }
 
 static void playerDisarmChestTrap(Coord_t coord, int total, Inventory_t &item) {
@@ -115,7 +130,8 @@ void playerDisarmTrap() {
     bool no_disarm = false;
 
     if (tile.creature_id > 1 && tile.treasure_id != 0 &&
-        (game.treasure.list[tile.treasure_id].category_id == TV_VIS_TRAP || game.treasure.list[tile.treasure_id].category_id == TV_CHEST)) {
+        (game.treasure.list[tile.treasure_id].category_id == TV_VIS_TRAP ||
+         game.treasure.list[tile.treasure_id].category_id == TV_CHEST)) {
         objectBlockedByMonster(tile.creature_id);
     } else if (tile.treasure_id != 0) {
         int disarm_ability = playerTrapDisarmAbility();
@@ -159,7 +175,7 @@ static void chestPoison() {
 
     playerTakesHit(diceRoll(Dice_t{1, 6}), "a poison needle");
 
-    py.flags.poisoned += 10 + randomNumber(20);
+    narrowAdd(py.flags.poisoned, 10 + randomNumber(20));
 }
 
 static void chestParalysed() {

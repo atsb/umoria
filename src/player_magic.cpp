@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 // Player magic functions
 
@@ -47,19 +63,19 @@ bool playerRemoveFear() {
 bool playerProtectEvil() {
     bool is_protected = py.flags.protect_evil == 0;
 
-    py.flags.protect_evil += randomNumber(25) + 3 * py.misc.level;
+    narrowAdd(py.flags.protect_evil, randomNumber(25) + 3 * py.misc.level);
 
     return is_protected;
 }
 
 // Bless -RAK-
 void playerBless(int adjustment) {
-    py.flags.blessed += adjustment;
+    narrowAdd(py.flags.blessed, adjustment);
 }
 
 // Detect Invisible for period of time -RAK-
 void playerDetectInvisible(int adjustment) {
-    py.flags.detect_invisible += adjustment;
+    narrowAdd(py.flags.detect_invisible, adjustment);
 }
 
 // Special damage due to magical abilities of object -RAK-
@@ -74,37 +90,43 @@ int itemMagicAbilityDamage(Inventory_t const &item, int total_damage, int monste
         Recall_t &memory = creature_recall[monster_id];
 
         // Slay Dragon
-        if (((creature.defenses & config::monsters::defense::CD_DRAGON) != 0) && ((item.flags & config::treasure::flags::TR_SLAY_DRAGON) != 0u)) {
+        if (((creature.defenses & config::monsters::defense::CD_DRAGON) != 0) &&
+            ((item.flags & config::treasure::flags::TR_SLAY_DRAGON) != 0u)) {
             memory.defenses |= config::monsters::defense::CD_DRAGON;
             return total_damage * 4;
         }
 
         // Slay Undead
-        if (((creature.defenses & config::monsters::defense::CD_UNDEAD) != 0) && ((item.flags & config::treasure::flags::TR_SLAY_UNDEAD) != 0u)) {
+        if (((creature.defenses & config::monsters::defense::CD_UNDEAD) != 0) &&
+            ((item.flags & config::treasure::flags::TR_SLAY_UNDEAD) != 0u)) {
             memory.defenses |= config::monsters::defense::CD_UNDEAD;
             return total_damage * 3;
         }
 
         // Slay Animal
-        if (((creature.defenses & config::monsters::defense::CD_ANIMAL) != 0) && ((item.flags & config::treasure::flags::TR_SLAY_ANIMAL) != 0u)) {
+        if (((creature.defenses & config::monsters::defense::CD_ANIMAL) != 0) &&
+            ((item.flags & config::treasure::flags::TR_SLAY_ANIMAL) != 0u)) {
             memory.defenses |= config::monsters::defense::CD_ANIMAL;
             return total_damage * 2;
         }
 
         // Slay Evil
-        if (((creature.defenses & config::monsters::defense::CD_EVIL) != 0) && ((item.flags & config::treasure::flags::TR_SLAY_EVIL) != 0u)) {
+        if (((creature.defenses & config::monsters::defense::CD_EVIL) != 0) &&
+            ((item.flags & config::treasure::flags::TR_SLAY_EVIL) != 0u)) {
             memory.defenses |= config::monsters::defense::CD_EVIL;
             return total_damage * 2;
         }
 
         // Frost
-        if (((creature.defenses & config::monsters::defense::CD_FROST) != 0) && ((item.flags & config::treasure::flags::TR_FROST_BRAND) != 0u)) {
+        if (((creature.defenses & config::monsters::defense::CD_FROST) != 0) &&
+            ((item.flags & config::treasure::flags::TR_FROST_BRAND) != 0u)) {
             memory.defenses |= config::monsters::defense::CD_FROST;
             return total_damage * 3 / 2;
         }
 
         // Fire
-        if (((creature.defenses & config::monsters::defense::CD_FIRE) != 0) && ((item.flags & config::treasure::flags::TR_FLAME_TONGUE) != 0u)) {
+        if (((creature.defenses & config::monsters::defense::CD_FIRE) != 0) &&
+            ((item.flags & config::treasure::flags::TR_FLAME_TONGUE) != 0u)) {
             memory.defenses |= config::monsters::defense::CD_FIRE;
             return total_damage * 3 / 2;
         }

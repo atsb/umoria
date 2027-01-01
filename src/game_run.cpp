@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 // Run the game: the main loop
 
@@ -16,8 +32,8 @@ static void priceAdjust();
 static char originalCommands(char command);
 static void doCommand(char command);
 static bool validCountCommand(char command);
-static void playerRegenerateHitPoints(int percent);
-static void playerRegenerateMana(int percent);
+static void playerRegenerateHitPoints(vax_float_t percent);
+static void playerRegenerateMana(vax_float_t percent);
 static bool itemEnchanted(Inventory_t const &item);
 static void examineBook();
 static void dungeonGoUpLevel();
@@ -327,7 +343,6 @@ static void playerDisableHeroism() {
     py.misc.max_hp -= 10;
     if (py.misc.current_hp > py.misc.max_hp) {
         py.misc.current_hp = py.misc.max_hp;
-        py.misc.current_hp_fraction = 0;
         printCharacterCurrentHitPoints();
     }
     py.misc.bth -= 12;
@@ -358,7 +373,6 @@ static void playerDisableSuperHeroism() {
     py.misc.max_hp -= 20;
     if (py.misc.current_hp > py.misc.max_hp) {
         py.misc.current_hp = py.misc.max_hp;
-        py.misc.current_hp_fraction = 0;
         printCharacterCurrentHitPoints();
     }
     py.misc.bth -= 24;
@@ -396,18 +410,18 @@ static void playerUpdateHeroStatus() {
     }
 }
 
-static int playerFoodConsumption() {
+static vax_float_t playerFoodConsumption() {
     // Regenerate hp and mana
-    int regen_amount = config::player::PLAYER_REGEN_NORMAL;
+    vax_float_t regen_amount = 0.0030;
 
     if (py.flags.food < config::player::PLAYER_FOOD_ALERT) {
         if (py.flags.food < config::player::PLAYER_FOOD_WEAK) {
             if (py.flags.food < 0) {
-                regen_amount = 0;
+                regen_amount = 0.0;
             } else if (py.flags.food < config::player::PLAYER_FOOD_FAINT) {
-                regen_amount = config::player::PLAYER_REGEN_FAINT;
+                regen_amount = 0.0010;
             } else if (py.flags.food < config::player::PLAYER_FOOD_WEAK) {
-                regen_amount = config::player::PLAYER_REGEN_WEAK;
+                regen_amount = 0.0020;
             }
 
             if ((py.flags.status & config::player::status::PY_WEAK) == 0) {
@@ -418,7 +432,7 @@ static int playerFoodConsumption() {
             }
 
             if (py.flags.food < config::player::PLAYER_FOOD_FAINT && randomNumber(8) == 1) {
-                py.flags.paralysis += randomNumber(5);
+                narrowAdd(py.flags.paralysis, randomNumber(5));
                 printMessage("You faint from the lack of food.");
                 playerDisturb(1, 0);
             }
@@ -446,13 +460,13 @@ static int playerFoodConsumption() {
     return regen_amount;
 }
 
-static void playerUpdateRegeneration(int amount) {
+static void playerUpdateRegeneration(vax_float_t amount) {
     if (py.flags.regenerate_hp) {
-        amount = amount * 3 / 2;
+        amount *= 2.0;
     }
 
     if (((py.flags.status & config::player::status::PY_SEARCH) != 0u) || py.flags.rest != 0) {
-        amount = amount * 2;
+        amount *= 2.0;
     }
 
     if (py.flags.poisoned < 1 && py.misc.current_hp < py.misc.max_hp) {
@@ -940,7 +954,8 @@ static void playerDetectEnchantment() {
 
         if (item.category_id != TV_NOTHING && itemEnchanted(item) && randomNumber(chance) == 1) {
             vtype_t tmp_str = {'\0'};
-            (void) snprintf(tmp_str, MORIA_MESSAGE_SIZE, "There's something about what you are %s...", playerItemWearingDescription(i));
+            (void) snprintf(tmp_str, MORIA_MESSAGE_SIZE, "There's something about what you are %s...",
+                            playerItemWearingDescription(i));
             playerDisturb(0, 0);
             printMessage(tmp_str);
             itemAppendToInscription(item, config::identification::ID_MAGIK);
@@ -955,20 +970,20 @@ static int getCommandRepeatCount(char &last_input_command) {
         last_input_command = '0';
     }
 
-    char text_buffer[8];
+    char text_buffer[11];
     unsigned int repeat_count = 0;
 
     while (true) {
         if (last_input_command == DELETE || last_input_command == CTRL_KEY('H')) {
             repeat_count /= 10;
-            (void) snprintf(text_buffer, sizeof(text_buffer), "%.7d", (int16_t) repeat_count);
+            (void) snprintf(text_buffer, sizeof(text_buffer), "%07u", repeat_count);
             putStringClearToEOL(text_buffer, Coord_t{0, 14});
         } else if (last_input_command >= '0' && last_input_command <= '9') {
             if (repeat_count > 99) {
                 terminalBellSound();
             } else {
                 repeat_count = repeat_count * 10 + last_input_command - '0';
-                (void) snprintf(text_buffer, sizeof(text_buffer), "%.7d", repeat_count);
+                (void) snprintf(text_buffer, sizeof(text_buffer), "%07u", repeat_count);
                 putStringClearToEOL(text_buffer, Coord_t{0, 14});
             }
         } else {
@@ -979,7 +994,7 @@ static int getCommandRepeatCount(char &last_input_command) {
 
     if (repeat_count == 0) {
         repeat_count = 99;
-        (void) snprintf(text_buffer, 8, "%d", repeat_count);
+        (void) snprintf(text_buffer, sizeof(text_buffer), "%u", repeat_count);
         putStringClearToEOL(text_buffer, Coord_t{0, 14});
     }
 
@@ -1511,7 +1526,8 @@ static void commandLocateOnMap() {
             );
         }
 
-        (void) snprintf(out_val, MORIA_MESSAGE_SIZE, "Map sector [%d,%d], which is%s your sector. Look which direction?", panel.y, panel.x, tmp_str);
+        (void) snprintf(out_val, MORIA_MESSAGE_SIZE,
+                        "Map sector [%d,%d], which is%s your sector. Look which direction?", panel.y, panel.x, tmp_str);
 
         if (!getDirectionWithMemory(out_val, dir_val)) {
             break;
@@ -1986,69 +2002,31 @@ static bool validCountCommand(char command) {
 }
 
 // Regenerate hit points -RAK-
-static void playerRegenerateHitPoints(int percent) {
-    int old_chp = py.misc.current_hp;
-    int32_t new_chp = (int32_t) py.misc.max_hp * percent + config::player::PLAYER_REGEN_HPBASE;
+static void playerRegenerateHitPoints(vax_float_t percent) {
+    int old_chp = py.misc.current_hp.trunc();
+    py.misc.current_hp += vax_float_t(py.misc.max_hp) * percent;
+    py.misc.current_hp += 0.0250;
 
-    // div 65536
-    py.misc.current_hp += new_chp >> 16;
-
-    // check for overflow
-    if (py.misc.current_hp < 0 && old_chp > 0) {
-        py.misc.current_hp = SHRT_MAX;
-    }
-
-    // mod 65536
-    int32_t new_chp_fraction = (new_chp & 0xFFFF) + py.misc.current_hp_fraction;
-
-    if (new_chp_fraction >= 0x10000L) {
-        py.misc.current_hp_fraction = (uint16_t) (new_chp_fraction - 0x10000L);
-        py.misc.current_hp++;
-    } else {
-        py.misc.current_hp_fraction = (uint16_t) new_chp_fraction;
-    }
-
-    // must set frac to zero even if equal
     if (py.misc.current_hp >= py.misc.max_hp) {
         py.misc.current_hp = py.misc.max_hp;
-        py.misc.current_hp_fraction = 0;
     }
 
-    if (old_chp != py.misc.current_hp) {
+    if (old_chp != py.misc.current_hp.trunc()) {
         printCharacterCurrentHitPoints();
     }
 }
 
 // Regenerate mana points -RAK-
-static void playerRegenerateMana(int percent) {
-    int old_cmana = py.misc.current_mana;
-    int32_t new_mana = (int32_t) py.misc.mana * percent + config::player::PLAYER_REGEN_MNBASE;
+static void playerRegenerateMana(vax_float_t percent) {
+    int old_cmana = py.misc.current_mana.trunc();
+    py.misc.current_mana += vax_float_t(py.misc.mana) * percent;
+    py.misc.current_mana += 0.0100;
 
-    // div 65536
-    py.misc.current_mana += new_mana >> 16;
-
-    // check for overflow
-    if (py.misc.current_mana < 0 && old_cmana > 0) {
-        py.misc.current_mana = SHRT_MAX;
-    }
-
-    // mod 65536
-    int32_t new_mana_fraction = (new_mana & 0xFFFF) + py.misc.current_mana_fraction;
-
-    if (new_mana_fraction >= 0x10000L) {
-        py.misc.current_mana_fraction = (uint16_t) (new_mana_fraction - 0x10000L);
-        py.misc.current_mana++;
-    } else {
-        py.misc.current_mana_fraction = (uint16_t) new_mana_fraction;
-    }
-
-    // must set frac to zero even if equal
     if (py.misc.current_mana >= py.misc.mana) {
         py.misc.current_mana = py.misc.mana;
-        py.misc.current_mana_fraction = 0;
     }
 
-    if (old_cmana != py.misc.current_mana) {
+    if (old_cmana != py.misc.current_mana.trunc()) {
         printCharacterCurrentMana();
     }
 }
@@ -2242,7 +2220,8 @@ static void dungeonJamDoor() {
         game.player_free_turn = false;
 
         vtype_t msg = {'\0'};
-        (void) snprintf(msg, MORIA_MESSAGE_SIZE, "The %s is in your way!", creatures_list[monsters[tile.creature_id].creature_id].name);
+        (void) snprintf(msg, MORIA_MESSAGE_SIZE, "The %s is in your way!",
+                        creatures_list[monsters[tile.creature_id].creature_id].name);
         printMessage(msg);
     }
 }
@@ -2341,7 +2320,7 @@ static void playDungeon() {
         // Heroism and Super Heroism must precede anything that can damage player
         playerUpdateHeroStatus();
 
-        int regen_amount = playerFoodConsumption();
+        vax_float_t regen_amount = playerFoodConsumption();
         playerUpdateRegeneration(regen_amount);
 
         playerUpdateBlindness();
@@ -2353,7 +2332,8 @@ static void playDungeon() {
 
         // Check for interrupts to find or rest.
         int microseconds = (py.running_tracker != 0 ? 0 : 10000);
-        if ((game.command_count > 0 || (py.running_tracker != 0) || py.flags.rest != 0) && checkForNonBlockingKeyPress(microseconds)) {
+        if ((game.command_count > 0 || (py.running_tracker != 0) || py.flags.rest != 0) &&
+            checkForNonBlockingKeyPress(microseconds)) {
             playerDisturb(0, 0);
         }
 

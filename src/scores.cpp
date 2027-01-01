@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 // Handle reading, writing, and displaying of high scores.
 
@@ -36,7 +52,7 @@ void recordNewHighScore() {
     new_entry.birth_date = py.misc.date_of_birth;
     new_entry.uid = 0; // NOTE: do we not want to use `getuid()`? -MRC-
     new_entry.mhp = py.misc.max_hp;
-    new_entry.chp = py.misc.current_hp;
+    new_entry.chp = (int16_t) py.misc.current_hp.trunc();
     new_entry.dungeon_depth = (uint8_t) dg.current_level;
     new_entry.level = (uint8_t) py.misc.level;
     new_entry.deepest_dungeon_depth = (uint8_t) py.misc.max_dungeon_depth;
@@ -84,7 +100,7 @@ void recordNewHighScore() {
 
         // must fseek() before can change read/write mode
         (void) fseek(highscore_fp, (long) 0, SEEK_CUR);
-    } else if (!validGameVersion(version_maj, version_min, patch_level)) {
+    } else if (!isCurrentGameVersion(version_maj, version_min, patch_level)) {
         // No need to print a message, a subsequent call to
         // showScoresScreen() will print a message.
         (void) fclose(highscore_fp);
@@ -112,8 +128,10 @@ void recordNewHighScore() {
         // birthdate/gender/race/class are the same, and game.character_died_from
         // of score file entry is "(saved)"
         if (((new_entry.uid != 0 && new_entry.uid == old_entry.uid) ||
-             (new_entry.uid == 0 && (strcmp(old_entry.died_from, "(saved)") == 0) && new_entry.birth_date == old_entry.birth_date)) &&
-            new_entry.gender == old_entry.gender && new_entry.race == old_entry.race && new_entry.character_class == old_entry.character_class) {
+             (new_entry.uid == 0 && (strcmp(old_entry.died_from, "(saved)") == 0) &&
+              new_entry.birth_date == old_entry.birth_date)) &&
+            new_entry.gender == old_entry.gender && new_entry.race == old_entry.race &&
+            new_entry.character_class == old_entry.character_class) {
             (void) fclose(highscore_fp);
             return;
         }
@@ -148,8 +166,10 @@ void recordNewHighScore() {
             // birth_date/gender/race/class are the same, and game.character_died_from
             // of score file entry is "(saved)"
             if (((new_entry.uid != 0 && new_entry.uid == old_entry.uid) ||
-                 (new_entry.uid == 0 && (strcmp(old_entry.died_from, "(saved)") == 0) && new_entry.birth_date == old_entry.birth_date)) &&
-                new_entry.gender == old_entry.gender && new_entry.race == old_entry.race && new_entry.character_class == old_entry.character_class) {
+                 (new_entry.uid == 0 && (strcmp(old_entry.died_from, "(saved)") == 0) &&
+                  new_entry.birth_date == old_entry.birth_date)) &&
+                new_entry.gender == old_entry.gender && new_entry.race == old_entry.race &&
+                new_entry.character_class == old_entry.character_class) {
                 break;
             }
             entry = old_entry;
@@ -185,7 +205,7 @@ void showScoresScreen() {
     auto patch_level = (uint8_t) getc(highscore_fp);
 
     // If score data present, check if a valid game version
-    if (feof(highscore_fp) == 0 && !validGameVersion(version_maj, version_min, patch_level)) {
+    if (feof(highscore_fp) == 0 && !isCurrentGameVersion(version_maj, version_min, patch_level)) {
         printMessage("Sorry. This score file is from a different version of umoria.");
         printMessage(CNIL);
         (void) fclose(highscore_fp);

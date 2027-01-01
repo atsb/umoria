@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 #include "headers.h"
 
@@ -203,7 +219,8 @@ static bool scrollSummonMonster() {
     bool identified = false;
     Coord_t coord = Coord_t{0, 0};
 
-    for (int i = 0; i < randomNumber(3); i++) {
+    int count = randomNumber(3);
+    for (int i = 0; i < count; i++) {
         coord.y = py.pos.y;
         coord.x = py.pos.x;
         identified |= monsterSummon(coord, false);
@@ -213,7 +230,7 @@ static bool scrollSummonMonster() {
 }
 
 static void scrollTeleportLevel() {
-    dg.current_level += (-3) + 2 * randomNumber(2);
+    narrowAdd(dg.current_level, (-3) + 2 * randomNumber(2));
     if (dg.current_level < 1) {
         dg.current_level = 1;
     }
@@ -245,7 +262,8 @@ static bool scrollEnchantWeapon() {
 
     bool enchanted = false;
 
-    for (int i = 0; i < randomNumber(2); i++) {
+    int hit_tries = randomNumber(2);
+    for (int i = 0; i < hit_tries; i++) {
         if (spellEnchantItem(item.to_hit, 10)) {
             enchanted = true;
         }
@@ -261,7 +279,8 @@ static bool scrollEnchantWeapon() {
         scroll_type = 10;
     }
 
-    for (int i = 0; i < randomNumber(2); i++) {
+    int dam_tries = randomNumber(2);
+    for (int i = 0; i < dam_tries; i++) {
         if (spellEnchantItem(item.to_damage, scroll_type)) {
             enchanted = true;
         }
@@ -325,7 +344,8 @@ static bool scrollEnchantArmor() {
 
     bool enchanted = false;
 
-    for (int i = 0; i < randomNumber(2) + 1; i++) {
+    int ac_tries = randomNumber(2) + 1;
+    for (int i = 0; i < ac_tries; i++) {
         if (spellEnchantItem(item.to_ac, 10)) {
             enchanted = true;
         }
@@ -387,6 +407,10 @@ static bool scrollCurseArmor() {
 
     itemRemoveMagicNaming(item);
 
+    // Must call playerAdjustBonusesForItem() before set (clear) flags, and
+    // must call playerRecalculateBonuses() after set (clear) flags, so that
+    // all attributes will be properly turned off.
+    playerAdjustBonusesForItem(item, -1);
     item.flags = config::treasure::flags::TR_CURSED;
     item.to_hit = 0;
     item.to_damage = 0;
@@ -401,7 +425,8 @@ static bool scrollSummonUndead() {
     bool identified = false;
     Coord_t coord = Coord_t{0, 0};
 
-    for (int i = 0; i < randomNumber(3); i++) {
+    int count = randomNumber(3);
+    for (int i = 0; i < count; i++) {
         coord.y = py.pos.y;
         coord.x = py.pos.x;
         identified |= monsterSummonUndead(coord);
@@ -599,7 +624,7 @@ void scrollRead() {
     if (identified) {
         if (!itemSetColorlessAsIdentified(item->category_id, item->sub_category_id, item->identification)) {
             // round half-way case up
-            py.misc.exp += (item->depth_first_found + (py.misc.level >> 1)) / py.misc.level;
+            py.misc.exp += (vax_float_t(item->depth_first_found) / py.misc.level).round();
             displayCharacterExperience();
 
             itemIdentify(py.inventory[item_id], item_id);

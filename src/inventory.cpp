@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 // Inventory and inventory items
 
@@ -108,7 +124,7 @@ bool inventoryDiminishLightAttack(bool noticed) {
     Inventory_t &item = py.inventory[PlayerEquipment::Light];
 
     if (item.misc_use > 0) {
-        item.misc_use -= (250 + randomNumber(250));
+        narrowSubtract(item.misc_use, (250 + randomNumber(250)));
 
         if (item.misc_use < 1) {
             item.misc_use = 1;
@@ -178,7 +194,7 @@ bool executeDisenchantAttack() {
     Inventory_t &item = py.inventory[item_id];
 
     if (item.to_hit > 0) {
-        item.to_hit -= randomNumber(2);
+        narrowSubtract(item.to_hit, randomNumber(2));
 
         // don't send it below zero
         if (item.to_hit < 0) {
@@ -187,7 +203,7 @@ bool executeDisenchantAttack() {
         success = true;
     }
     if (item.to_damage > 0) {
-        item.to_damage -= randomNumber(2);
+        narrowSubtract(item.to_damage, randomNumber(2));
 
         // don't send it below zero
         if (item.to_damage < 0) {
@@ -196,7 +212,7 @@ bool executeDisenchantAttack() {
         success = true;
     }
     if (item.to_ac > 0) {
-        item.to_ac -= randomNumber(2);
+        narrowSubtract(item.to_ac, randomNumber(2));
 
         // don't send it below zero
         if (item.to_ac < 0) {
@@ -231,8 +247,10 @@ bool inventoryCanCarryItemCount(Inventory_t const &item) {
 
         // only stack if both or neither are identified
         // TODO(cook): is it correct that they should be equal to each other, regardless of true/false value?
-        bool inventory_item_is_colorless = itemSetColorlessAsIdentified(py.inventory[i].category_id, py.inventory[i].sub_category_id, py.inventory[i].identification);
-        bool item_is_colorless = itemSetColorlessAsIdentified(item.category_id, item.sub_category_id, item.identification);
+        bool inventory_item_is_colorless = itemSetColorlessAsIdentified(
+            py.inventory[i].category_id, py.inventory[i].sub_category_id, py.inventory[i].identification);
+        bool item_is_colorless =
+            itemSetColorlessAsIdentified(item.category_id, item.sub_category_id, item.identification);
         bool identification = inventory_item_is_colorless == item_is_colorless;
 
         if (same_character && same_category && same_number && same_group && identification) {
@@ -261,7 +279,8 @@ bool inventoryCanCarryItem(Inventory_t const &item) {
 // item position for a description if needed. -RAK-
 // this code must be identical to the inventoryCanCarryItemCount() code above
 int inventoryCarryItem(Inventory_t &new_item) {
-    bool is_known = itemSetColorlessAsIdentified(new_item.category_id, new_item.sub_category_id, new_item.identification);
+    bool is_known =
+        itemSetColorlessAsIdentified(new_item.category_id, new_item.sub_category_id, new_item.identification);
     bool is_always_known = objectPositionOffset(new_item.category_id, new_item.sub_category_id) == -1;
 
     int slot_id;
@@ -275,17 +294,20 @@ int inventoryCarryItem(Inventory_t &new_item) {
         bool not_too_many_items = int(new_item.items_count + item.items_count) < 256;
 
         // only stack if both or neither are identified
-        bool same_known_status = itemSetColorlessAsIdentified(item.category_id, item.sub_category_id, item.identification) == is_known;
+        bool same_known_status =
+            itemSetColorlessAsIdentified(item.category_id, item.sub_category_id, item.identification) == is_known;
 
         bool is_stackable = inventoryItemStackable(new_item);
         bool is_same_group = (new_item.sub_category_id < ITEM_GROUP_MIN || item.misc_use == new_item.misc_use);
 
-        if (is_same_category && is_same_sub_category && is_stackable && not_too_many_items && is_same_group && same_known_status) {
+        if (is_same_category && is_same_sub_category && is_stackable && not_too_many_items && is_same_group &&
+            same_known_status) {
             item.items_count += new_item.items_count;
             break;
         }
 
-        if ((is_same_category && new_item.sub_category_id < item.sub_category_id && is_always_known) || new_item.category_id > item.category_id) {
+        if ((is_same_category && new_item.sub_category_id < item.sub_category_id && is_always_known) ||
+            new_item.category_id > item.category_id) {
             // For items which are always `is_known`, i.e. never have a 'color',
             // insert them into the inventory in sorted order.
             for (int i = py.pack.unique_items - 1; i >= slot_id; i--) {
@@ -579,7 +601,7 @@ void damageCorrodingGas(const char *creature_name) {
 void damagePoisonedGas(int damage, const char *creature_name) {
     playerTakesHit(damage, creature_name);
 
-    py.flags.poisoned += 12 + randomNumber(damage);
+    narrowAdd(py.flags.poisoned, 12 + randomNumber(damage));
 }
 
 // Burn the fool up. -RAK-

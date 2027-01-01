@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 // Game initialization and maintenance related functions
 
@@ -15,26 +31,14 @@ Game_t game = Game_t{};
 
 // gets a new random seed for the random number generator
 void seedsInitialize(uint32_t seed) {
-    uint32_t clock_var;
-
     if (seed == 0) {
-        clock_var = getCurrentUnixTime();
-    } else {
-        clock_var = seed;
+        // VMS get_seed() returns a time-derived value with its low bit set.
+        seed = getCurrentUnixTime() | 1u;
     }
 
-    game.magic_seed = (int32_t) clock_var;
-
-    clock_var += 8762;
-    game.town_seed = (int32_t) clock_var;
-
-    clock_var += 113452L;
-    setRandomSeed(clock_var);
-
-    // make it a little more random
-    for (clock_var = (uint32_t) randomNumber(100); clock_var != 0; clock_var--) {
-        (void) rnd();
-    }
+    game.magic_seed = seed;
+    game.town_seed = seed;
+    setRandomSeed(seed);
 }
 
 // change to different random number generator state
@@ -51,68 +55,19 @@ void seedResetToOldSeed() {
 }
 
 // Generates a random integer x where 1<=X<=MAXVAL -RAK-
+// Matches VMS Moria's VAX MACRO randint implementation
 int randomNumber(int const max) {
-    return (rnd() % max) + 1;
+    int64_t r0 = (int64_t) (rnd() - 1);
+    return (int) ((r0 * (int64_t) max) / 2147483647LL) + 1;
 }
 
 // Generates a random integer number of NORMAL distribution -RAK-
 int randomNumberNormalDistribution(int mean, int standard) {
-    // alternate randomNumberNormalDistribution() code, slower but much smaller since no table
-    // 2 per 1,000,000 will be > 4*SD, max is 5*SD
-    //
-    // tmp = diceRoll(8, 99);             // mean 400, SD 81
-    // tmp = (tmp - 400) * standard / 81;
-    // return tmp + mean;
-
-    int tmp = randomNumber(SHRT_MAX);
-
-    // off scale, assign random value between 4 and 5 times SD
-    if (tmp == SHRT_MAX) {
-        int offset = 4 * standard + randomNumber(standard);
-
-        // one half are negative
-        if (randomNumber(2) == 1) {
-            offset = -offset;
-        }
-
-        return mean + offset;
-    }
-
-    // binary search normal normal_table to get index that
-    // matches tmp this takes up to 8 iterations.
-    int low = 0;
-    int iindex = NORMAL_TABLE_SIZE >> 1;
-    int high = NORMAL_TABLE_SIZE;
-
-    while (true) {
-        if (normal_table[iindex] == tmp || high == low + 1) {
-            break;
-        }
-
-        if (normal_table[iindex] > tmp) {
-            high = iindex;
-            iindex = low + ((iindex - low) >> 1);
-        } else {
-            low = iindex;
-            iindex = iindex + ((high - iindex) >> 1);
-        }
-    }
-
-    // might end up one below target, check that here
-    if (normal_table[iindex] < tmp) {
-        iindex = iindex + 1;
-    }
-
-    // normal_table is based on SD of 64, so adjust the
-    // index value here, round the half way case up.
-    int offset = ((standard * iindex) + (NORMAL_TABLE_SD >> 1)) / NORMAL_TABLE_SD;
-
-    // one half should be negative
-    if (randomNumber(2) == 1) {
-        offset = -offset;
-    }
-
-    return mean + offset;
+    vax_float_t u1 = vax_float_t(randomNumber(9999999)) / 10000000.0;
+    vax_float_t u2 = vax_float_t(randomNumber(9999999)) / 10000000.0;
+    vax_float_t val = vax_float_t::sqrt(vax_float_t(-2.0) * vax_float_t::ln(u1)) *
+                      vax_float_t::cos(vax_float_t(6.283) * u2) * standard;
+    return val.trunc() + mean;
 }
 
 static struct {
@@ -140,7 +95,8 @@ void setGameOptions() {
     int max;
     for (max = 0; game_options[max].o_prompt != nullptr; max++) {
         vtype_t str = {'\0'};
-        (void) snprintf(str, MORIA_MESSAGE_SIZE, "%-38s: %s", game_options[max].o_prompt, (*game_options[max].o_var ? "yes" : "no "));
+        (void) snprintf(str, MORIA_MESSAGE_SIZE, "%-38s: %s", game_options[max].o_prompt,
+                        (*game_options[max].o_var ? "yes" : "no "));
         putStringClearToEOL(str, Coord_t{max + 1, 0});
     }
     eraseLine(Coord_t{max + 1, 0});
@@ -197,24 +153,6 @@ void setGameOptions() {
                 break;
         }
     }
-}
-
-// Support for Umoria 5.2.2 up to 5.7.x.
-// The save file format was frozen as of version 5.2.2.
-bool validGameVersion(uint8_t major, uint8_t minor, uint8_t patch) {
-    if (major != 5) {
-        return false;
-    }
-
-    if (minor < 2) {
-        return false;
-    }
-
-    if (minor == 2 && patch < 2) {
-        return false;
-    }
-
-    return minor <= 7;
 }
 
 bool isCurrentGameVersion(uint8_t major, uint8_t minor, uint8_t patch) {

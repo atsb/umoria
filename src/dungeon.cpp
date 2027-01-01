@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 // The main command interpreter, updating player status
 
@@ -158,7 +174,8 @@ int coordCorridorWallsNextTo(Coord_t const &coord) {
             int treasure_id = dg.floor[y][x].treasure_id;
 
             // should fail if there is already a door present
-            if (tile_id == TILE_CORR_FLOOR && (treasure_id == 0 || game.treasure.list[treasure_id].category_id < TV_MIN_DOORS)) {
+            if (tile_id == TILE_CORR_FLOOR &&
+                (treasure_id == 0 || game.treasure.list[treasure_id].category_id < TV_MIN_DOORS)) {
                 walls++;
             }
         }
@@ -199,7 +216,8 @@ char caveGetTileSymbol(Coord_t const &coord) {
         return '.';
     }
 
-    if (tile.feature_id == TILE_GRANITE_WALL || tile.feature_id == TILE_BOUNDARY_WALL || !config::options::highlight_seams) {
+    if (tile.feature_id == TILE_GRANITE_WALL || tile.feature_id == TILE_BOUNDARY_WALL ||
+        !config::options::highlight_seams) {
         return '#';
     }
 
@@ -210,7 +228,8 @@ char caveGetTileSymbol(Coord_t const &coord) {
 
 // Tests a spot for light or field mark status -RAK-
 bool caveTileVisible(Coord_t const &coord) {
-    return dg.floor[coord.y][coord.x].permanent_light || dg.floor[coord.y][coord.x].temporary_light || dg.floor[coord.y][coord.x].field_mark;
+    return dg.floor[coord.y][coord.x].permanent_light || dg.floor[coord.y][coord.x].temporary_light ||
+           dg.floor[coord.y][coord.x].field_mark;
 }
 
 // Places a particular trap at location y, x -RAK-
@@ -266,7 +285,8 @@ void dungeonPlaceGold(Coord_t const &coord) {
 
     dg.floor[coord.y][coord.x].treasure_id = (uint8_t) free_treasure_id;
     inventoryItemCopyTo(config::dungeon::objects::OBJ_GOLD_LIST + gold_type_id, game.treasure.list[free_treasure_id]);
-    game.treasure.list[free_treasure_id].cost += (8L * (int32_t) randomNumber((int) game.treasure.list[free_treasure_id].cost)) + randomNumber(8);
+    game.treasure.list[free_treasure_id].cost +=
+        (8L * (int32_t) randomNumber((int) game.treasure.list[free_treasure_id].cost)) + randomNumber(8);
 
     if (dg.floor[coord.y][coord.x].creature_id == 1) {
         printMessage("You feel something roll beneath your feet.");
@@ -299,7 +319,8 @@ void dungeonAllocateAndPlaceObject(bool (*set_function)(int), int object_type, i
         do {
             coord.y = randomNumber(dg.height) - 1;
             coord.x = randomNumber(dg.width) - 1;
-        } while (!(*set_function)(dg.floor[coord.y][coord.x].feature_id) || dg.floor[coord.y][coord.x].treasure_id != 0 || (coord.y == py.pos.y && coord.x == py.pos.x));
+        } while (!(*set_function)(dg.floor[coord.y][coord.x].feature_id) ||
+                 dg.floor[coord.y][coord.x].treasure_id != 0 || (coord.y == py.pos.y && coord.x == py.pos.x));
 
         switch (object_type) {
             case 1:
@@ -332,7 +353,8 @@ void dungeonPlaceRandomObjectNear(Coord_t coord, int tries) {
                 coord.x - 4 + randomNumber(7),
             };
 
-            if (coordInBounds(at) && dg.floor[at.y][at.x].feature_id <= MAX_CAVE_FLOOR && dg.floor[at.y][at.x].treasure_id == 0) {
+            if (coordInBounds(at) && dg.floor[at.y][at.x].feature_id <= MAX_CAVE_FLOOR &&
+                dg.floor[at.y][at.x].treasure_id == 0) {
                 if (randomNumber(100) < 75) {
                     dungeonPlaceRandomObjectAt(at, false);
                 } else {

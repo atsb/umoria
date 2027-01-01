@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 // Game initialization and maintenance related functions
 
@@ -77,7 +93,7 @@ static void trapSleepingGas() {
         return;
     }
 
-    py.flags.paralysis += randomNumber(10) + 4;
+    narrowAdd(py.flags.paralysis, randomNumber(10) + 4);
     printMessage("You fall asleep.");
 }
 
@@ -167,13 +183,13 @@ static void trapPoisonGas(int dam) {
 static void trapBlindGas() {
     printMessage("A black gas surrounds you!");
 
-    py.flags.blind += randomNumber(50) + 50;
+    narrowAdd(py.flags.blind, randomNumber(50) + 50);
 }
 
 static void trapConfuseGas() {
     printMessage("A gas of scintillating colors surrounds you!");
 
-    py.flags.confused += randomNumber(15) + 15;
+    narrowAdd(py.flags.confused, randomNumber(15) + 15);
 }
 
 static void trapSlowDart(Inventory_t const &item, int dam) {
@@ -187,7 +203,7 @@ static void trapSlowDart(Inventory_t const &item, int dam) {
         if (py.flags.free_action) {
             printMessage("You are unaffected.");
         } else {
-            py.flags.slow += randomNumber(20) + 10;
+            narrowAdd(py.flags.slow, randomNumber(20) + 10);
         }
     } else {
         printMessage("A small dart barely misses you.");
@@ -468,7 +484,8 @@ void playerMove(int direction, bool do_pickup) {
 
             // Check to see if they've noticed something
             // fos may be negative if have good rings of searching
-            if (py.misc.fos <= 1 || randomNumber(py.misc.fos) == 1 || ((py.flags.status & config::player::status::PY_SEARCH) != 0u)) {
+            if (py.misc.fos <= 1 || randomNumber(py.misc.fos) == 1 ||
+                ((py.flags.status & config::player::status::PY_SEARCH) != 0u)) {
                 playerSearch(py.pos, py.misc.chance_in_search);
             }
 
