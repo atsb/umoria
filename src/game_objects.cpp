@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 // Game object management
 
@@ -22,7 +38,8 @@ static void compactObjects() {
     while (counter <= 0) {
         for (coord.y = 0; coord.y < dg.height; coord.y++) {
             for (coord.x = 0; coord.x < dg.width; coord.x++) {
-                if (dg.floor[coord.y][coord.x].treasure_id != 0 && coordDistanceBetween(coord, py.pos) > current_distance) {
+                if (dg.floor[coord.y][coord.x].treasure_id != 0 &&
+                    coordDistanceBetween(coord, py.pos) > current_distance) {
                     int chance;
 
                     switch (game.treasure.list[dg.floor[coord.y][coord.x].treasure_id].category_id) {
@@ -162,7 +179,8 @@ int itemGetRandomObjectId(int level, bool must_be_small) {
             if (found_level == 0) {
                 object_id = randomNumber(treasure_levels[0]) - 1;
             } else {
-                object_id = randomNumber(treasure_levels[found_level] - treasure_levels[found_level - 1]) - 1 + treasure_levels[found_level - 1];
+                object_id = randomNumber(treasure_levels[found_level] - treasure_levels[found_level - 1]) - 1 +
+                            treasure_levels[found_level - 1];
             }
         }
     } while (must_be_small && itemBiggerThanChest(game_objects[sorted_objects[object_id]]));

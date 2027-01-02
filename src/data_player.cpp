@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 // Player character data
 
@@ -87,42 +103,42 @@ Race_t character_races[PLAYER_MAX_RACES] = {
     {
         "Human", 0,  0,  0,  0,  0,  0,
         14,  6, 72,  6,180, 25, 66,  4,150, 20,
-        0,  0,  0,  0,  0,  0,  0, 10,  0, 100, 0x3F,
+        0,  0,  0,  0,  0,  0,  0, 10,  0, 1.00, 0x3F,
     },
     {
         "Half-Elf", -1,  1,  0,  1, -1,  1,
         24, 16, 66,  6,130, 15, 62,  6,100, 10,
-        2,  6,  1, -1, -1,  5,  3,  9,  2, 110, 0x3F,
+        2,  6,  1, -1, -1,  5,  3,  9,  2, 1.10, 0x3F,
     },
     {
         "Elf", -1,  2,  1,  1, -2,  1,
         75, 75, 60,  4,100,  6, 54,  4, 80,  6,
-        5,  8,  1, -2, -5, 15,  6,  8,  3, 120, 0x1F,
+        5,  8,  1, -2, -5, 15,  6,  8,  3, 1.20, 0x1F,
     },
     {
         "Halfling", -2,  2,  1,  3,  1,  1,
         21, 12, 36,  3, 60,  3, 33,  3, 50,  3,
-        15, 12,  4, -5,-10, 20, 18,  6,  4, 110, 0x0B,
+        15, 12,  4, -5,-10, 20, 18,  6,  4, 1.10, 0x0B,
     },
     {
         "Gnome", -1,  2,  0,  2,  1, -2,
         50, 40, 42,  3, 90,  6, 39,  3, 75,  3,
-        10,  6,  3, -3, -8, 12, 12,  7,  4, 125, 0x0F,
+        10,  6,  3, -3, -8, 12, 12,  7,  4, 1.25, 0x0F,
     },
     {
         "Dwarf", 2, -3,  1, -2,  2, -3,
         35, 15, 48,  3,150, 10, 46,  3,120, 10,
-        2,  7,  -1,  0, 15,  0,  9,  9,  5, 120, 0x05,
+        2,  7,  -1,  0, 15,  0,  9,  9,  5, 1.20, 0x05,
     },
     {
         "Half-Orc", 2, -1,  0,  0,  1, -4,
         11,  4, 66,  1,150,  5, 62,  1,120,  5,
-        -3,  0, -1,  3, 12, -5, -3, 10,  3, 110, 0x0D,
+        -3,  0, -1,  3, 12, -5, -3, 10,  3, 1.10, 0x0D,
     },
     {
         "Half-Troll", 4, -4, -2, -4,  3, -6,
         20, 10, 96, 10,255, 50, 84,  8,225, 40,
-        -5, -1, -2,  5, 20,-10, -8, 12,  3, 120, 0x05,
+        -5, -1, -2,  5, 20,-10, -8, 12,  3, 1.20, 0x05,
     },
 };
 
@@ -261,12 +277,12 @@ Background_t character_backgrounds[PLAYER_MAX_BACKGROUNDS] = {
 // Classes.
 Class_t classes[PLAYER_MAX_CLASSES] = {
     // class   hp dis src stl fos bth btb sve  s   i   w   d  co  ch  spell             exp  spl
-    {"Warrior", 9, 25, 14, 1, 38, 70, 55, 18,  5, -2, -2,  2,  2, -1, config::spells::SPELL_TYPE_NONE,    0, 0},
-    {"Mage",    0, 30, 16, 2, 20, 34, 20, 36, -5,  3,  0,  1, -2,  1, config::spells::SPELL_TYPE_MAGE,   30, 1},
-    {"Priest",  2, 25, 16, 2, 32, 48, 35, 30, -3, -3,  3, -1,  0,  2, config::spells::SPELL_TYPE_PRIEST, 20, 1},
-    {"Rogue",   6, 45, 32, 5, 16, 60, 66, 30,  2,  1, -2,  3,  1, -1, config::spells::SPELL_TYPE_MAGE,    0, 5},
-    {"Ranger",  4, 30, 24, 3, 24, 56, 72, 30,  2,  2,  0,  1,  1,  1, config::spells::SPELL_TYPE_MAGE,   40, 3},
-    {"Paladin", 6, 20, 12, 1, 38, 68, 40, 24,  3, -3,  1,  0,  2,  2, config::spells::SPELL_TYPE_PRIEST, 35, 1},
+    {"Warrior", 9, 25, 14, 1, 38, 70, 55, 18,  5, -2, -2,  2,  2, -1, config::spells::SPELL_TYPE_NONE,    0.00, 0},
+    {"Mage",    0, 30, 16, 2, 20, 34, 20, 36, -5,  3,  0,  1, -2,  1, config::spells::SPELL_TYPE_MAGE,   0.30, 1},
+    {"Priest",  2, 25, 16, 2, 32, 48, 35, 30, -3, -3,  3, -1,  0,  2, config::spells::SPELL_TYPE_PRIEST, 0.10, 1},
+    {"Rogue",   6, 45, 32, 5, 16, 60, 66, 30,  2,  1, -2,  3,  1, -1, config::spells::SPELL_TYPE_MAGE,    0.00, 5},
+    {"Ranger",  4, 30, 24, 3, 24, 56, 72, 30,  2,  2,  0,  1,  1,  1, config::spells::SPELL_TYPE_MAGE,   0.40, 3},
+    {"Paladin", 6, 20, 12, 1, 38, 68, 40, 24,  3, -3,  1,  0,  2,  2, config::spells::SPELL_TYPE_PRIEST, 0.35, 1},
 };
 
 // making it 16 bits wastes a little space, but saves much signed/unsigned

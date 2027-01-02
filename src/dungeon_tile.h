@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 #pragma once
 
@@ -14,7 +30,8 @@ typedef struct {
     uint8_t submerged_feature_id;
     bool drowned_corpse;
 
-    bool perma_lit_room : 1;  // Room should be lit with perm light, walls with this set should be perm lit after tunneled out.
+    bool perma_lit_room
+        : 1; // Room should be lit with perm light, walls with this set should be perm lit after tunneled out.
     bool field_mark : 1;      // Field mark, used for traps/doors/stairs, object is hidden if fm is false.
     bool permanent_light : 1; // Permanent light, used for walls and lighted rooms.
     bool temporary_light : 1; // Temporary light, used for player's lamp light,etc.

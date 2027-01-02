@@ -1,7 +1,6 @@
 .idea
 
 # CMake
-Makefile
 CMakeCache.txt
 CMakeFiles
 CMakeScripts
@@ -69,6 +68,8 @@ dkms.conf
 *.cbp
 
 # build directories
+/build/
+/build-vcpkg/
 umoria.xcodeproj
 nbproject
 umoria

@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 // Store data
 
@@ -9,16 +25,16 @@
 #include "headers.h"
 
 // Buying and selling adjustments for character race VS store owner race
-uint8_t race_gold_adjustments[PLAYER_MAX_RACES][PLAYER_MAX_RACES] = {
+vax_float_t race_gold_adjustments[PLAYER_MAX_RACES][PLAYER_MAX_RACES] = {
     //Hum, HfE, Elf, Hal, Gno, Dwa, HfO, HfT
-    { 100, 105, 105, 110, 113, 115, 120, 125 }, // Human
-    { 110, 100, 100, 105, 110, 120, 125, 130 }, // Half-Elf
-    { 110, 105, 100, 105, 110, 120, 125, 130 }, // Elf
-    { 115, 110, 105,  95, 105, 110, 115, 130 }, // Halfling
-    { 115, 115, 110, 105,  95, 110, 115, 130 }, // Gnome
-    { 115, 120, 120, 110, 110,  95, 125, 135 }, // Dwarf
-    { 115, 120, 125, 115, 115, 130, 110, 115 }, // Half-Orc
-    { 110, 115, 115, 110, 110, 130, 110, 110 }, // Half-Troll
+    { 0.00, 0.05, 0.05, 0.10, 0.13, 0.15, 0.20, 0.25 }, // Human
+    { 0.10, 0.00, 0.00, 0.05, 0.10, 0.20, 0.25, 0.30 }, // Half-Elf
+    { 0.10, 0.05, 0.00, 0.05, 0.10, 0.20, 0.25, 0.30 }, // Elf
+    { 0.15, 0.10, 0.05, -0.05, 0.05, 0.10, 0.15, 0.30 }, // Halfling
+    { 0.15, 0.15, 0.10, 0.05, -0.05, 0.10, 0.15, 0.30 }, // Gnome
+    { 0.15, 0.20, 0.20, 0.10, 0.10, -0.05, 0.25, 0.35 }, // Dwarf
+    { 0.15, 0.20, 0.25, 0.15, 0.15, 0.30, 0.10, 0.15 }, // Half-Orc
+    { 0.10, 0.15, 0.15, 0.10, 0.10, 0.30, 0.10, 0.10 }, // Half-Troll
 };
 
 // game_objects[] index of objects that may appear in the store

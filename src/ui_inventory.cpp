@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 #include "headers.h"
 
@@ -185,7 +201,8 @@ int displayEquipment(bool showWeights, int column) {
         // Truncate if necessary
         description[lim] = 0;
 
-        (void) snprintf(descriptions[line], MORIA_MESSAGE_SIZE, "%c) %-14s: %s", line + 'a', equippedDescription, description);
+        (void) snprintf(descriptions[line], MORIA_MESSAGE_SIZE, "%c) %-14s: %s", line + 'a', equippedDescription,
+                        description);
 
         int l = (int) strlen(descriptions[line]) + 2;
 
@@ -292,16 +309,20 @@ static void uiCommandSwitchScreen(Screen nextScreen) {
             currentLinePos = showEquipmentHelpMenu(game.screen.screen_left_pos);
             break;
         case Screen::Inventory:
-            game.screen.screen_left_pos = displayInventoryItems(0, py.pack.unique_items - 1, config::options::show_inventory_weights, game.screen.screen_left_pos, CNIL);
+            game.screen.screen_left_pos =
+                displayInventoryItems(0, py.pack.unique_items - 1, config::options::show_inventory_weights,
+                                      game.screen.screen_left_pos, CNIL);
             currentLinePos = py.pack.unique_items;
             break;
         case Screen::Wear:
             game.screen.screen_left_pos =
-                displayInventoryItems(game.screen.wear_low_id, game.screen.wear_high_id, config::options::show_inventory_weights, game.screen.screen_left_pos, CNIL);
+                displayInventoryItems(game.screen.wear_low_id, game.screen.wear_high_id,
+                                      config::options::show_inventory_weights, game.screen.screen_left_pos, CNIL);
             currentLinePos = game.screen.wear_high_id - game.screen.wear_low_id + 1;
             break;
         case Screen::Equipment:
-            game.screen.screen_left_pos = displayEquipment(config::options::show_inventory_weights, game.screen.screen_left_pos);
+            game.screen.screen_left_pos =
+                displayEquipment(config::options::show_inventory_weights, game.screen.screen_left_pos);
             currentLinePos = py.equipment_count;
             break;
         case Screen::Wrong:
@@ -408,13 +429,15 @@ static bool uiCommandInventoryDropItem(char &command, bool selecting) {
 static bool uiCommandInventoryWearWieldItem(bool selecting) {
     // Note: simple loop to get the global game.screen.wear_low_id value
     game.screen.wear_low_id = 0;
-    while (game.screen.wear_low_id < py.pack.unique_items && py.inventory[game.screen.wear_low_id].category_id > TV_MAX_WEAR) {
+    while (game.screen.wear_low_id < py.pack.unique_items &&
+           py.inventory[game.screen.wear_low_id].category_id > TV_MAX_WEAR) {
         game.screen.wear_low_id++;
     }
 
     // Note: simple loop to get the global wear_high value
     game.screen.wear_high_id = game.screen.wear_low_id;
-    while (game.screen.wear_high_id < py.pack.unique_items && py.inventory[game.screen.wear_high_id].category_id >= TV_MIN_WEAR) {
+    while (game.screen.wear_high_id < py.pack.unique_items &&
+           py.inventory[game.screen.wear_high_id].category_id >= TV_MIN_WEAR) {
         game.screen.wear_high_id++;
     }
     game.screen.wear_high_id--;
@@ -457,7 +480,8 @@ static void uiCommandInventoryUnwieldItem() {
     py.inventory[PlayerEquipment::Wield] = savedItem;
 
     if (game.screen.current_screen_id == Screen::Equipment) {
-        game.screen.screen_left_pos = displayEquipment(config::options::show_inventory_weights, game.screen.screen_left_pos);
+        game.screen.screen_left_pos =
+            displayEquipment(config::options::show_inventory_weights, game.screen.screen_left_pos);
     }
 
     playerAdjustBonusesForItem(py.inventory[PlayerEquipment::Auxiliary], -1); // Subtract bonuses
@@ -487,7 +511,8 @@ static int inventoryGetItemMatchingInscription(char which, char command, int fro
     if (which >= '0' && which <= '9' && command != 'r' && command != 't') {
         // Note: simple loop to get id
         int m = from;
-        while (m <= to && m < PLAYER_INVENTORY_SIZE && ((py.inventory[m].inscription[0] != which) || (py.inventory[m].inscription[1] != '\0'))) {
+        while (m <= to && m < PLAYER_INVENTORY_SIZE &&
+               ((py.inventory[m].inscription[0] != which) || (py.inventory[m].inscription[1] != '\0'))) {
             m++;
         }
 
@@ -519,7 +544,8 @@ static void buildCommandHeading(obj_desc_t str, int from, int to, const char *sw
         digits = ", 0-9";
     }
 
-    (void) snprintf(str, MORIA_OBJ_DESC_SIZE, "(%c-%c%s%s%s, space to break, ESC to exit) %s which one?", from, to, list, swap, digits, prompt);
+    (void) snprintf(str, MORIA_OBJ_DESC_SIZE, "(%c-%c%s%s%s, space to break, ESC to exit) %s which one?", from, to,
+                    list, swap, digits, prompt);
 }
 
 static void changeScreenForCommand(char command) {
@@ -711,7 +737,8 @@ static void executeWearItemCommand(int itemId, const char *which, const char *pr
         if (inventoryItemIsCursed(py.inventory[slot])) {
             inventoryItemIsCursedMessage(slot);
             itemId = -1;
-        } else if (py.inventory[itemId].sub_category_id == ITEM_GROUP_MIN && py.inventory[itemId].items_count > 1 && !inventoryCanCarryItemCount(py.inventory[slot])) {
+        } else if (py.inventory[itemId].sub_category_id == ITEM_GROUP_MIN && py.inventory[itemId].items_count > 1 &&
+                   !inventoryCanCarryItemCount(py.inventory[slot])) {
             // this can happen if try to wield a torch,
             // and have more than one in inventory
             printMessage("You will have to drop something first.");
@@ -1149,7 +1176,8 @@ static bool inventorySwitchPackMenu(vtype_t &prompt, PackMenu &menu, bool menuAc
 }
 
 // Get the ID of an item and return the CTR value of it -RAK-
-bool inventoryGetInputForItemId(int &commandKeyId, const char *prompt, int itemIdStart, int itemIdEnd, char *mask, const char *message) {
+bool inventoryGetInputForItemId(int &commandKeyId, const char *prompt, int itemIdStart, int itemIdEnd, char *mask,
+                                const char *message) {
     PackMenu menu = PackMenu::Inventory;
     bool packFull = false;
 
@@ -1236,7 +1264,9 @@ bool inventoryGetInputForItemId(int &commandKeyId, const char *prompt, int itemI
                         int m;
 
                         // Note: loop to find the inventory item
-                        for (m = itemIdStart; m < PlayerEquipment::Wield && (py.inventory[m].inscription[0] != which || py.inventory[m].inscription[1] != '\0'); m++)
+                        for (m = itemIdStart; m < PlayerEquipment::Wield && (py.inventory[m].inscription[0] != which ||
+                                                                             py.inventory[m].inscription[1] != '\0');
+                             m++)
                             ;
 
                         if (m < PlayerEquipment::Wield) {
@@ -1250,7 +1280,8 @@ bool inventoryGetInputForItemId(int &commandKeyId, const char *prompt, int itemI
                         commandKeyId = which - 'a';
                     }
 
-                    if (commandKeyId >= itemIdStart && commandKeyId <= itemIdEnd && (mask == CNIL || (mask[commandKeyId] != 0))) {
+                    if (commandKeyId >= itemIdStart && commandKeyId <= itemIdEnd &&
+                        (mask == CNIL || (mask[commandKeyId] != 0))) {
                         if (menu == PackMenu::Equipment) {
                             itemIdStart = 21;
                             itemIdEnd = commandKeyId;

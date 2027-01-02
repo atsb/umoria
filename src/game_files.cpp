@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 // Misc code to access files used by Moria
 
@@ -248,7 +264,7 @@ static void writeCharacterSheetToFile(FILE *char_file) {
     (void) fprintf(char_file, "    Max Hit Points : %6d\n", py.misc.max_hp);
     (void) fprintf(char_file, " + To Damage : %6d", py.misc.display_to_damage);
     (void) fprintf(char_file, "%7sExperience : %7d", blank, py.misc.exp);
-    (void) fprintf(char_file, "    Cur Hit Points : %6d\n", py.misc.current_hp);
+    (void) fprintf(char_file, "    Cur Hit Points : %6d\n", py.misc.current_hp.trunc());
     (void) fprintf(char_file, " + To AC     : %6d", py.misc.display_to_ac);
     (void) fprintf(char_file, "%7sMax Exp    : %7d", blank, py.misc.max_exp);
     (void) fprintf(char_file, "    Max Mana%8s %6d\n", colon, py.misc.mana);
@@ -256,9 +272,9 @@ static void writeCharacterSheetToFile(FILE *char_file) {
     if (py.misc.level >= PLAYER_MAX_LEVEL) {
         (void) fprintf(char_file, "%7sExp to Adv : *******", blank);
     } else {
-        (void) fprintf(char_file, "%7sExp to Adv : %7d", blank, (int32_t) (py.base_exp_levels[py.misc.level - 1] * py.misc.experience_factor / 100));
+        (void) fprintf(char_file, "%7sExp to Adv : %7d", blank, playerExperienceAtLevel(py.misc.level));
     }
-    (void) fprintf(char_file, "    Cur Mana%8s %6d\n", colon, py.misc.current_mana);
+    (void) fprintf(char_file, "    Cur Mana%8s %6d\n", colon, py.misc.current_mana.trunc());
     (void) fprintf(char_file, "%28sGold%8s %7d\n\n", blank, colon, py.misc.au);
 
     int xbth = py.misc.bth + py.misc.plusses_to_hit * BTH_PER_PLUS_TO_HIT_ADJUST + //
@@ -275,7 +291,8 @@ static void writeCharacterSheetToFile(FILE *char_file) {
 
     // this results in a range from 0 to 9
     int xstl = py.misc.stealth_factor + 1;
-    int xdis = py.misc.disarm + 2 * playerDisarmAdjustment() + playerStatAdjustmentWisdomIntelligence(PlayerAttr::A_INT) + //
+    int xdis = py.misc.disarm + 2 * playerDisarmAdjustment() +
+               playerStatAdjustmentWisdomIntelligence(PlayerAttr::A_INT) + //
                (class_level_adj[py.misc.class_id][PlayerClassLevelAdj::DISARM] * py.misc.level / 3);
     int xsave = py.misc.saving_throw + playerStatAdjustmentWisdomIntelligence(PlayerAttr::A_WIS) + //
                 (class_level_adj[py.misc.class_id][PlayerClassLevelAdj::SAVE] * py.misc.level / 3);
@@ -352,7 +369,8 @@ static void writeEquipmentListToFile(FILE *equip_file) {
         }
 
         itemDescription(description, py.inventory[i], true);
-        (void) fprintf(equip_file, "  %c) %-19s: %s\n", item_slot_id + 'a', equipmentPlacementDescription(i), description);
+        (void) fprintf(equip_file, "  %c) %-19s: %s\n", item_slot_id + 'a', equipmentPlacementDescription(i),
+                       description);
 
         item_slot_id++;
     }

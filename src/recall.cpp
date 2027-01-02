@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 // Monster memory info -CJS-
 
@@ -58,7 +74,8 @@ static bool memoryMonsterKnown(Recall_t const &memory) {
         return true;
     }
 
-    if ((memory.movement != 0u) || (memory.defenses != 0u) || (memory.kills != 0u) || (memory.spells != 0u) || (memory.deaths != 0u)) {
+    if ((memory.movement != 0u) || (memory.defenses != 0u) || (memory.kills != 0u) || (memory.spells != 0u) ||
+        (memory.deaths != 0u)) {
         return true;
     }
 
@@ -81,7 +98,8 @@ static void memoryWizardModeInit(Recall_t &memory, Creature_t const &creature) {
     move += (uint32_t) ((creature.movement & config::monsters::move::CM_90_RANDOM) != 0);
     move += (uint32_t) ((creature.movement & config::monsters::move::CM_60_RANDOM) != 0);
 
-    memory.movement = (uint32_t) ((creature.movement & ~config::monsters::move::CM_TREASURE) | (move << config::monsters::move::CM_TR_SHIFT));
+    memory.movement = (uint32_t) ((creature.movement & ~config::monsters::move::CM_TREASURE) |
+                                  (move << config::monsters::move::CM_TR_SHIFT));
     memory.defenses = creature.defenses;
 
     if ((creature.spells & config::monsters::spells::CS_FREQ) != 0u) {
@@ -107,17 +125,20 @@ static void memoryConflictHistory(uint16_t deaths, uint16_t kills) {
     vtype_t desc = {'\0'};
 
     if (deaths != 0u) {
-        (void) snprintf(desc, MORIA_MESSAGE_SIZE, "%d of the contributors to your monster memory %s", deaths, plural(deaths, "has", "have"));
+        (void) snprintf(desc, MORIA_MESSAGE_SIZE, "%d of the contributors to your monster memory %s", deaths,
+                        plural(deaths, "has", "have"));
         memoryPrint(desc);
         memoryPrint(" been killed by this creature, and ");
         if (kills == 0) {
             memoryPrint("it is not ever known to have been defeated.");
         } else {
-            (void) snprintf(desc, MORIA_MESSAGE_SIZE, "at least %d of the beasts %s been exterminated.", kills, plural(kills, "has", "have"));
+            (void) snprintf(desc, MORIA_MESSAGE_SIZE, "at least %d of the beasts %s been exterminated.", kills,
+                            plural(kills, "has", "have"));
             memoryPrint(desc);
         }
     } else if (kills != 0u) {
-        (void) snprintf(desc, MORIA_MESSAGE_SIZE, "At least %d of these creatures %s", kills, plural(kills, "has", "have"));
+        (void) snprintf(desc, MORIA_MESSAGE_SIZE, "At least %d of these creatures %s", kills,
+                        plural(kills, "has", "have"));
         memoryPrint(desc);
         memoryPrint(" been killed by contributors to your monster memory.");
     } else {
@@ -238,7 +259,8 @@ static void memoryKillPoints(uint16_t creature_defense, uint16_t monster_exp, ui
 
     // calculate the fractional exp part scaled by 100,
     // must use long arithmetic to avoid overflow
-    int remainder = (uint32_t) ((((int32_t) monster_exp * level % py.misc.level) * (int32_t) 1000 / py.misc.level + 5) / 10);
+    int remainder =
+        (uint32_t) ((((int32_t) monster_exp * level % py.misc.level) * (int32_t) 1000 / py.misc.level + 5) / 10);
 
     char plural;
     if (quotient == 1 && remainder == 0) {
@@ -280,7 +302,8 @@ static void memoryKillPoints(uint16_t creature_defense, uint16_t monster_exp, ui
 
 // Spells known, if have been used against us.
 // Breath weapons or resistance might be known only because we cast spells at it.
-static void memoryMagicSkills(uint32_t memory_spell_flags, uint32_t monster_spell_flags, uint32_t creature_spell_flags) {
+static void memoryMagicSkills(uint32_t memory_spell_flags, uint32_t monster_spell_flags,
+                              uint32_t creature_spell_flags) {
     bool known = true;
 
     uint32_t spell_flags = memory_spell_flags;
@@ -332,7 +355,8 @@ static void memoryMagicSkills(uint32_t memory_spell_flags, uint32_t monster_spel
         // Could offset by level
         if ((monster_spell_flags & config::monsters::spells::CS_FREQ) > 5) {
             vtype_t temp = {'\0'};
-            (void) snprintf(temp, MORIA_MESSAGE_SIZE, "; 1 time in %d", creature_spell_flags & config::monsters::spells::CS_FREQ);
+            (void) snprintf(temp, MORIA_MESSAGE_SIZE, "; 1 time in %d",
+                            creature_spell_flags & config::monsters::spells::CS_FREQ);
             memoryPrint(temp);
         }
         memoryPrint(".");
@@ -412,7 +436,8 @@ static void memoryWeaknesses(uint32_t defense) {
 
 // Do we know how aware it is?
 static void memoryAwareness(Creature_t const &creature, Recall_t const &memory) {
-    if (memory.wake * memory.wake > creature.sleep_counter || memory.ignore == UCHAR_MAX || (creature.sleep_counter == 0 && memory.kills >= 10)) {
+    if (memory.wake * memory.wake > creature.sleep_counter || memory.ignore == UCHAR_MAX ||
+        (creature.sleep_counter == 0 && memory.kills >= 10)) {
         memoryPrint(" It ");
 
         if (creature.sleep_counter > 200) {
@@ -440,7 +465,8 @@ static void memoryAwareness(Creature_t const &creature, Recall_t const &memory) 
         }
 
         vtype_t text = {'\0'};
-        (void) snprintf(text, MORIA_MESSAGE_SIZE, " intruders, which it may notice from %d feet.", 10 * creature.area_affect_radius);
+        (void) snprintf(text, MORIA_MESSAGE_SIZE, " intruders, which it may notice from %d feet.",
+                        10 * creature.area_affect_radius);
         memoryPrint(text);
     }
 }
@@ -453,7 +479,8 @@ static void memoryLootCarried(uint32_t creature_move, uint32_t memory_move) {
 
     memoryPrint(" It may");
 
-    auto carrying_chance = (uint32_t) ((memory_move & config::monsters::move::CM_TREASURE) >> config::monsters::move::CM_TR_SHIFT);
+    auto carrying_chance =
+        (uint32_t) ((memory_move & config::monsters::move::CM_TREASURE) >> config::monsters::move::CM_TR_SHIFT);
 
     if (carrying_chance == 1) {
         if ((creature_move & config::monsters::move::CM_TREASURE) == config::monsters::move::CM_60_RANDOM) {
@@ -461,7 +488,9 @@ static void memoryLootCarried(uint32_t creature_move, uint32_t memory_move) {
         } else {
             memoryPrint(" often");
         }
-    } else if (carrying_chance == 2 && (creature_move & config::monsters::move::CM_TREASURE) == (config::monsters::move::CM_60_RANDOM | config::monsters::move::CM_90_RANDOM)) {
+    } else if (carrying_chance == 2 &&
+               (creature_move & config::monsters::move::CM_TREASURE) ==
+                   (config::monsters::move::CM_60_RANDOM | config::monsters::move::CM_90_RANDOM)) {
         memoryPrint(" often");
     }
 

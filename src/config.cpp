@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 // clang-format off
 #include "headers.h"
@@ -257,11 +273,6 @@ namespace config {
         const uint16_t PLAYER_FOOD_FAINT = 300;         // Character begins fainting
         const uint16_t PLAYER_FOOD_WEAK = 1000;         // Warn player that they're getting weak
         const uint16_t PLAYER_FOOD_ALERT = 2000;        // Alert player that they're getting low on food
-        const uint8_t PLAYER_REGEN_FAINT = 33;          // Regen factor*2^16 when fainting
-        const uint8_t PLAYER_REGEN_WEAK = 98;           // Regen factor*2^16 when weak
-        const uint8_t PLAYER_REGEN_NORMAL = 197;        // Regen factor*2^16 when full
-        const uint16_t PLAYER_REGEN_HPBASE = 1442;      // Min amount hp regen*2^16
-        const uint16_t PLAYER_REGEN_MNBASE = 524;       // Min amount mana regen*2^16
         const uint8_t PLAYER_WEIGHT_CAP = 130;          // "#"*(1/10 pounds) per strength point
 
         // definitions for the player's status field

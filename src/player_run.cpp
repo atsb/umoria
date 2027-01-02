@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 // The running algorithm: -CJS-
 
@@ -245,7 +261,8 @@ void playerEndRunning() {
     dungeonMoveCharacterLight(py.pos, py.pos);
 }
 
-static bool areaAffectStopLookingAtSquares(int i, int dir, int new_dir, Coord_t coord, int &check_dir, int &dir_a, int &dir_b) {
+static bool areaAffectStopLookingAtSquares(int i, int dir, int new_dir, Coord_t coord, int &check_dir, int &dir_a,
+                                           int &dir_b) {
     Tile_t const &tile = dg.floor[coord.y][coord.x];
 
     // Default: Square unseen. Treat as open.
@@ -255,7 +272,8 @@ static bool areaAffectStopLookingAtSquares(int i, int dir, int new_dir, Coord_t 
         if (tile.treasure_id != 0) {
             int tile_id = game.treasure.list[tile.treasure_id].category_id;
 
-            if (tile_id != TV_INVIS_TRAP && tile_id != TV_SECRET_DOOR && (tile_id != TV_OPEN_DOOR || !config::options::run_ignore_doors)) {
+            if (tile_id != TV_INVIS_TRAP && tile_id != TV_SECRET_DOOR &&
+                (tile_id != TV_OPEN_DOOR || !config::options::run_ignore_doors)) {
                 playerEndRunning();
                 return true;
             }
@@ -389,7 +407,8 @@ void playerAreaAffect(int direction, Coord_t coord) {
     if (!playerCanSeeDungeonWall(dir_a, location) || !playerCanSeeDungeonWall(check_dir, location)) {
         // Don't see that it is closed off.  This could be a
         // potential corner or an intersection.
-        if (config::options::run_examine_corners && playerSeeNothing(dir_a, location) && playerSeeNothing(dir_b, location)) {
+        if (config::options::run_examine_corners && playerSeeNothing(dir_a, location) &&
+            playerSeeNothing(dir_b, location)) {
             // Can not see anything ahead and in the direction we are
             // turning, assume that it is a potential corner.
             find_direction = dir_a;

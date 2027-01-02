@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 #include "headers.h"
 
@@ -217,7 +233,7 @@ void printCharacterLevel() {
 
 // Prints players current mana points. -RAK-
 void printCharacterCurrentMana() {
-    printNumber(py.misc.current_mana, Coord_t{15, STAT_COLUMN + 6});
+    printNumber(py.misc.current_mana.trunc(), Coord_t{15, STAT_COLUMN + 6});
 }
 
 // Prints Max hit points -RAK-
@@ -227,7 +243,7 @@ void printCharacterMaxHitPoints() {
 
 // Prints players current hit points -RAK-
 void printCharacterCurrentHitPoints() {
-    printNumber(py.misc.current_hp, Coord_t{17, STAT_COLUMN + 6});
+    printNumber(py.misc.current_hp.trunc(), Coord_t{17, STAT_COLUMN + 6});
 }
 
 // prints current AC -RAK-
@@ -417,9 +433,9 @@ void printCharacterStatsBlock() {
 
     printHeaderNumber("LEV ", (int) py.misc.level, Coord_t{13, STAT_COLUMN});
     printHeaderLongNumber("EXP ", py.misc.exp, Coord_t{14, STAT_COLUMN});
-    printHeaderNumber("MANA", py.misc.current_mana, Coord_t{15, STAT_COLUMN});
+    printHeaderNumber("MANA", py.misc.current_mana.trunc(), Coord_t{15, STAT_COLUMN});
     printHeaderNumber("MHP ", py.misc.max_hp, Coord_t{16, STAT_COLUMN});
-    printHeaderNumber("CHP ", py.misc.current_hp, Coord_t{17, STAT_COLUMN});
+    printHeaderNumber("CHP ", py.misc.current_hp.trunc(), Coord_t{17, STAT_COLUMN});
     printHeaderNumber("AC  ", py.misc.display_ac, Coord_t{19, STAT_COLUMN});
     printHeaderLongNumber("GOLD", py.misc.au, Coord_t{20, STAT_COLUMN});
     printCharacterWinner();
@@ -544,22 +560,24 @@ void printCharacterLevelExperience() {
     if (py.misc.level >= PLAYER_MAX_LEVEL) {
         putStringClearToEOL("Exp to Adv.: *******", Coord_t{12, 28});
     } else {
-        printHeaderLongNumber7Spaces("Exp to Adv.", (int32_t) (py.base_exp_levels[py.misc.level - 1] * py.misc.experience_factor / 100), Coord_t{12, 28});
+        printHeaderLongNumber7Spaces("Exp to Adv.", playerExperienceAtLevel(py.misc.level), Coord_t{12, 28});
     }
 
     printHeaderLongNumber7Spaces("Gold       ", py.misc.au, Coord_t{13, 28});
     printHeaderNumber("Max Hit Points ", py.misc.max_hp, Coord_t{9, 52});
-    printHeaderNumber("Cur Hit Points ", py.misc.current_hp, Coord_t{10, 52});
+    printHeaderNumber("Cur Hit Points ", py.misc.current_hp.trunc(), Coord_t{10, 52});
     printHeaderNumber("Max Mana       ", py.misc.mana, Coord_t{11, 52});
-    printHeaderNumber("Cur Mana       ", py.misc.current_mana, Coord_t{12, 52});
+    printHeaderNumber("Cur Mana       ", py.misc.current_mana.trunc(), Coord_t{12, 52});
 }
 
 // Prints ratings on certain abilities -RAK-
 void printCharacterAbilities() {
     clearToBottom(14);
 
-    int xbth = py.misc.bth + py.misc.plusses_to_hit * BTH_PER_PLUS_TO_HIT_ADJUST + (class_level_adj[py.misc.class_id][PlayerClassLevelAdj::BTH] * py.misc.level);
-    int xbthb = py.misc.bth_with_bows + py.misc.plusses_to_hit * BTH_PER_PLUS_TO_HIT_ADJUST + (class_level_adj[py.misc.class_id][PlayerClassLevelAdj::BTHB] * py.misc.level);
+    int xbth = py.misc.bth + py.misc.plusses_to_hit * BTH_PER_PLUS_TO_HIT_ADJUST +
+               (class_level_adj[py.misc.class_id][PlayerClassLevelAdj::BTH] * py.misc.level);
+    int xbthb = py.misc.bth_with_bows + py.misc.plusses_to_hit * BTH_PER_PLUS_TO_HIT_ADJUST +
+                (class_level_adj[py.misc.class_id][PlayerClassLevelAdj::BTHB] * py.misc.level);
 
     // this results in a range from 0 to 29
     int xfos = 40 - py.misc.fos;
@@ -571,12 +589,13 @@ void printCharacterAbilities() {
 
     // this results in a range from 0 to 9
     int xstl = py.misc.stealth_factor + 1;
-    int xdis = py.misc.disarm + 2 * playerDisarmAdjustment() + playerStatAdjustmentWisdomIntelligence(PlayerAttr::A_INT) +
+    int xdis = py.misc.disarm + 2 * playerDisarmAdjustment() +
+               playerStatAdjustmentWisdomIntelligence(PlayerAttr::A_INT) +
                (class_level_adj[py.misc.class_id][PlayerClassLevelAdj::DISARM] * py.misc.level / 3);
-    int xsave =
-        py.misc.saving_throw + playerStatAdjustmentWisdomIntelligence(PlayerAttr::A_WIS) + (class_level_adj[py.misc.class_id][PlayerClassLevelAdj::SAVE] * py.misc.level / 3);
-    int xdev =
-        py.misc.saving_throw + playerStatAdjustmentWisdomIntelligence(PlayerAttr::A_INT) + (class_level_adj[py.misc.class_id][PlayerClassLevelAdj::DEVICE] * py.misc.level / 3);
+    int xsave = py.misc.saving_throw + playerStatAdjustmentWisdomIntelligence(PlayerAttr::A_WIS) +
+                (class_level_adj[py.misc.class_id][PlayerClassLevelAdj::SAVE] * py.misc.level / 3);
+    int xdev = py.misc.saving_throw + playerStatAdjustmentWisdomIntelligence(PlayerAttr::A_INT) +
+               (class_level_adj[py.misc.class_id][PlayerClassLevelAdj::DEVICE] * py.misc.level / 3);
 
     vtype_t xinfra = {'\0'};
     (void) snprintf(xinfra, MORIA_MESSAGE_SIZE, "%d feet", py.flags.see_infra * 10);
@@ -718,8 +737,9 @@ void displaySpellsList(const int *spell_ids, int number_of_choices, bool comment
         }
 
         vtype_t out_val = {'\0'};
-        (void) snprintf(out_val, MORIA_MESSAGE_SIZE, "  %c) %-30s%2d %4d %3d%%%s", spell_char, spell_names[spell_id + consecutive_offset], spell.level_required,
-                        spell.mana_required, spellChanceOfSuccess(spell_id), p);
+        (void) snprintf(out_val, MORIA_MESSAGE_SIZE, "  %c) %-30s%2d %4d %3d%%%s", spell_char,
+                        spell_names[spell_id + consecutive_offset], spell.level_required, spell.mana_required,
+                        spellChanceOfSuccess(spell_id), p);
         putStringClearToEOL(out_val, Coord_t{2 + i, col});
     }
 }
@@ -734,12 +754,12 @@ static void playerGainLevel() {
 
     playerCalculateHitPoints();
 
-    int32_t new_exp = py.base_exp_levels[py.misc.level - 1] * py.misc.experience_factor / 100;
+    int32_t new_exp = playerExperienceAtLevel(py.misc.level);
 
     if (py.misc.exp > new_exp) {
         // lose some of the 'extra' exp when gaining several levels at once
         int32_t dif_exp = py.misc.exp - new_exp;
-        py.misc.exp = new_exp + (dif_exp / 2);
+        py.misc.exp = new_exp + (vax_float_t(dif_exp) / 2.0).round();
     }
 
     printCharacterLevel();
@@ -762,7 +782,7 @@ void displayCharacterExperience() {
         py.misc.exp = config::player::PLAYER_MAX_EXP;
     }
 
-    while ((py.misc.level < PLAYER_MAX_LEVEL) && (signed) (py.base_exp_levels[py.misc.level - 1] * py.misc.experience_factor / 100) <= py.misc.exp) {
+    while ((py.misc.level < PLAYER_MAX_LEVEL) && playerExperienceAtLevel(py.misc.level) <= py.misc.exp) {
         playerGainLevel();
     }
 

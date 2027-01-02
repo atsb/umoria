@@ -1,0 +1,109 @@
+name: Build
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            arch: x64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: make
+
+  linux-x86:
+    name: Linux (x86)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install 32-bit build dependencies
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update
+          sudo apt-get install -y cmake g++-multilib libncurses-dev:i386
+      - name: Build
+        run: >-
+          make
+          CMAKE_ARGS="-DCMAKE_CXX_FLAGS=-m32
+          -DCMAKE_EXE_LINKER_FLAGS=-m32
+          -DCURSES_INCLUDE_DIR=/usr/include
+          -DCURSES_LIBRARIES=/usr/lib/i386-linux-gnu/libncurses.so"
+
+  windows:
+    name: Windows (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            cmake_arch: x64
+            triplet: x64-windows
+          - arch: x86
+            cmake_arch: Win32
+            triplet: x86-windows
+          - arch: arm64
+            cmake_arch: ARM64
+            triplet: arm64-windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PDCurses
+        shell: pwsh
+        run: |
+          & "$env:VCPKG_INSTALLATION_ROOT\vcpkg.exe" install "pdcurses:${{ matrix.triplet }}"
+      - name: Configure and build
+        shell: pwsh
+        run: |
+          $triplet = "${{ matrix.triplet }}"
+          $root = "$env:VCPKG_INSTALLATION_ROOT\installed\$triplet"
+          cmake -S . -B build -A "${{ matrix.cmake_arch }}" `
+            "-DCURSES_INCLUDE_DIR=$root\include" `
+            "-DCURSES_LIBRARIES=$root\lib\pdcurses.lib"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build --config Release --parallel
+
+  freebsd:
+    name: FreeBSD (amd64)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: vmactions/freebsd-vm@v1
+        with:
+          usesh: true
+          run: make
+
+  openbsd:
+    name: OpenBSD (amd64)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: vmactions/openbsd-vm@v1
+        with:
+          usesh: true
+          run: make
+
+  netbsd:
+    name: NetBSD (amd64)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: vmactions/netbsd-vm@v1
+        with:
+          usesh: true
+          run: make

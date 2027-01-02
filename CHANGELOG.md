@@ -20,6 +20,17 @@ Inspired by Robert Alan Koeneke's planned features for the unrealized Moria 5.0:
 * Add light-bearing Orbs of Hearthfire, Dread, and True Sight, plus the trident, war hammer, barbed spear, and Pearl of the Deep.
 * Fix out-of-bounds compile error in `/src/game_save.cpp` (Line 810).
 
+## 5.8.0 (unreleased)
+
+* Restore VAX F_FLOAT arithmetic for the original VMS Moria `REAL` calculations.
+* Replace host square-root, logarithm, and cosine calls with software F_FLOAT routines.
+* Match the VMS `RANDINT` seed progression, including zero-seed behavior.
+* Use the VMS seed directly for gameplay, magic, and town random streams.
+* Correct staff-use difficulty and damaged-item store handling.
+* Align regeneration doubling with the VMS Pascal source.
+* Match VMS mana-drain amounts and VAX-rounded enchantment calculations.
+* Drop compatibility with previous save and high-score versions.
+* Remove test-only build targets and limit CI to Windows, Linux, and the BSDs.
 
 ## 5.7.15 (2021-06-02)
 

@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 // Generate a new player character
 
@@ -32,9 +48,9 @@ static uint8_t decrementStat(int16_t const adjustment, uint8_t const current_sta
         if (stat > 108) {
             stat--;
         } else if (stat > 88) {
-            stat += -randomNumber(6) - 2;
+            narrowAdd(stat, -randomNumber(6) - 2);
         } else if (stat > 18) {
-            stat += -randomNumber(15) - 5;
+            narrowAdd(stat, -randomNumber(15) - 5);
             if (stat < 18) {
                 stat = 18;
             }
@@ -51,9 +67,9 @@ static uint8_t incrementStat(int16_t const adjustment, uint8_t const current_sta
         if (stat < 18) {
             stat++;
         } else if (stat < 88) {
-            stat += randomNumber(15) + 5;
+            narrowAdd(stat, randomNumber(15) + 5);
         } else if (stat < 108) {
-            stat += randomNumber(6) + 2;
+            narrowAdd(stat, randomNumber(6) + 2);
         } else if (stat < 118) {
             stat++;
         }
@@ -382,7 +398,6 @@ static void generateCharacterClass(uint8_t const class_id) {
     py.misc.hit_die += klass.hit_points;
     py.misc.max_hp = (int16_t) (playerStatAdjustmentConstitution() + py.misc.hit_die);
     py.misc.current_hp = py.misc.max_hp;
-    py.misc.current_hp_fraction = 0;
 
     // Initialize hit_points array.
     // Put bounds on total possible hp, only succeed
@@ -396,7 +411,8 @@ static void generateCharacterClass(uint8_t const class_id) {
             py.base_hp_levels[i] = (uint16_t) randomNumber(py.misc.hit_die);
             py.base_hp_levels[i] += py.base_hp_levels[i - 1];
         }
-    } while (py.base_hp_levels[PLAYER_MAX_LEVEL - 1] < min_value || py.base_hp_levels[PLAYER_MAX_LEVEL - 1] > max_value);
+    } while (py.base_hp_levels[PLAYER_MAX_LEVEL - 1] < min_value ||
+             py.base_hp_levels[PLAYER_MAX_LEVEL - 1] > max_value);
 
     py.misc.bth += klass.base_to_hit;
     py.misc.bth_with_bows += klass.base_to_hit_with_bows; // RAK

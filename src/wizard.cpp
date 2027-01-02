@@ -1,13 +1,31 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 // Version history and info, and wizard mode debugging aids.
 
 #include "headers.h"
 
+#include <charconv>
 #include <sstream>
+#include <system_error>
 
 // lets anyone enter wizard mode after a disclaimer... -JEW-
 bool enterWizardMode() {
@@ -219,7 +237,6 @@ void wizardCharacterAdjustment() {
         if (valid_number && number > 0 && number <= SHRT_MAX) {
             py.misc.max_hp = (int16_t) number;
             py.misc.current_hp = (int16_t) number;
-            py.misc.current_hp_fraction = 0;
             printCharacterMaxHitPoints();
             printCharacterCurrentHitPoints();
         }
@@ -233,7 +250,6 @@ void wizardCharacterAdjustment() {
         if (valid_number && number > -1 && number <= SHRT_MAX) {
             py.misc.mana = (int16_t) number;
             py.misc.current_mana = (int16_t) number;
-            py.misc.current_mana_fraction = 0;
             printCharacterCurrentMana();
         }
     } else {
@@ -391,7 +407,8 @@ void wizardGenerateObject() {
         coord.y = py.pos.y - 3 + randomNumber(5);
         coord.x = py.pos.x - 4 + randomNumber(7);
 
-        if (coordInBounds(coord) && dg.floor[coord.y][coord.x].feature_id <= MAX_CAVE_FLOOR && dg.floor[coord.y][coord.x].treasure_id == 0) {
+        if (coordInBounds(coord) && dg.floor[coord.y][coord.x].feature_id <= MAX_CAVE_FLOOR &&
+            dg.floor[coord.y][coord.x].treasure_id == 0) {
             // delete any object at location, before call popt()
             if (dg.floor[coord.y][coord.x].treasure_id != 0) {
                 (void) dungeonDeleteObject(coord);
@@ -525,22 +542,26 @@ void wizardCreateObjects() {
         return;
     }
 
-    // can't be constant string, this causes problems with
-    // the GCC compiler and some scanf routines.
-    char pattern[4];
+    const char *flags_begin = input;
+    if (flags_begin[0] == '0' && (flags_begin[1] == 'x' || flags_begin[1] == 'X')) {
+        flags_begin += 2;
+    }
 
-    (void) strcpy(pattern, "%lx");
-
-    int32_t input_number;
-    (void) sscanf(input, pattern, &input_number);
-    item.flags = (uint32_t) input_number;
+    uint32_t input_flags = 0;
+    const char *flags_end = input + strlen(input);
+    auto parse_result = std::from_chars(flags_begin, flags_end, input_flags, 16);
+    if (parse_result.ec != std::errc{} || parse_result.ptr != flags_end) {
+        printMessage("Invalid hexadecimal flags.");
+        return;
+    }
+    item.flags = input_flags;
 
     putStringClearToEOL("Cost : ", Coord_t{0, 0});
     if (!getStringInput(input, Coord_t{0, 9}, 8)) {
         return;
     }
-    if (stringToNumber(input, input_number)) {
-        item.cost = input_number;
+    if (stringToNumber(input, number)) {
+        item.cost = number;
     }
 
     putStringClearToEOL("Level : ", Coord_t{0, 0});

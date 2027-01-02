@@ -1,14 +1,31 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 // Player/creature spells, breaths, wands, scrolls, etc. code
 
 #include "headers.h"
 
 // Returns spell pointer -RAK-
-static bool spellGetId(int *spell_ids, int number_of_choices, int &spell_id, int &spell_chance, const char *prompt, int first_spell) {
+static bool spellGetId(int *spell_ids, int number_of_choices, int &spell_id, int &spell_chance, const char *prompt,
+                       int first_spell) {
     spell_id = -1;
 
     vtype_t str = {'\0'};
@@ -25,7 +42,7 @@ static bool spellGetId(int *spell_ids, int number_of_choices, int &spell_id, int
         offset = config::spells::NAME_OFFSET_PRAYERS;
     }
 
-    char spellChoice;
+    char spellChoice = '\0';
     while (!spell_found && getMenuItemId(str, spellChoice)) {
         if (isupper((int) spellChoice) != 0) {
             spell_id = spellChoice - 'A' + first_spell;
@@ -44,7 +61,8 @@ static bool spellGetId(int *spell_ids, int number_of_choices, int &spell_id, int
                 Spell_t const &spell = magic_spells[py.misc.class_id - 1][spell_id];
 
                 vtype_t tmp_str = {'\0'};
-                (void) snprintf(tmp_str, MORIA_MESSAGE_SIZE, "Cast %s (%d mana, %d%% fail)?", spell_names[spell_id + offset], spell.mana_required, spellChanceOfSuccess(spell_id));
+                (void) snprintf(tmp_str, MORIA_MESSAGE_SIZE, "Cast %s (%d mana, %d%% fail)?",
+                                spell_names[spell_id + offset], spell.mana_required, spellChanceOfSuccess(spell_id));
                 if (getInputConfirmation(tmp_str)) {
                     spell_found = true;
                 } else {
@@ -83,7 +101,8 @@ static bool spellGetId(int *spell_ids, int number_of_choices, int &spell_id, int
 
         if (spell_id == -2) {
             vtype_t tmp_str = {'\0'};
-            (void) snprintf(tmp_str, MORIA_MESSAGE_SIZE, "You don't know that %s.", (offset == config::spells::NAME_OFFSET_SPELLS ? "spell" : "prayer"));
+            (void) snprintf(tmp_str, MORIA_MESSAGE_SIZE, "You don't know that %s.",
+                            (offset == config::spells::NAME_OFFSET_SPELLS ? "spell" : "prayer"));
             printMessage(tmp_str);
         }
     }
@@ -138,7 +157,8 @@ int castSpellGetId(const char *prompt, int item_id, int &spell_id, int &spell_ch
         result = 1;
     }
 
-    if ((result != 0) && magic_spells[py.misc.class_id - 1][spell_id].mana_required > py.misc.current_mana) {
+    if ((result != 0) &&
+        vax_float_t(magic_spells[py.misc.class_id - 1][spell_id].mana_required) > py.misc.current_mana) {
         if (classes[py.misc.class_id].class_to_use_mage_spells == config::spells::SPELL_TYPE_MAGE) {
             result = (int) getInputConfirmation("You summon your limited strength to cast this one! Confirm?");
         } else {
@@ -164,7 +184,8 @@ bool spellDetectTreasureWithinVicinity() {
         for (coord.x = dg.panel.left; coord.x <= dg.panel.right; coord.x++) {
             Tile_t &tile = dg.floor[coord.y][coord.x];
 
-            if (tile.treasure_id != 0 && game.treasure.list[tile.treasure_id].category_id == TV_GOLD && !caveTileVisible(coord)) {
+            if (tile.treasure_id != 0 && game.treasure.list[tile.treasure_id].category_id == TV_GOLD &&
+                !caveTileVisible(coord)) {
                 tile.field_mark = true;
                 dungeonLiteSpot(coord);
                 detected = true;
@@ -185,7 +206,8 @@ bool spellDetectObjectsWithinVicinity() {
         for (coord.x = dg.panel.left; coord.x <= dg.panel.right; coord.x++) {
             Tile_t &tile = dg.floor[coord.y][coord.x];
 
-            if (tile.treasure_id != 0 && game.treasure.list[tile.treasure_id].category_id < TV_MAX_OBJECT && !caveTileVisible(coord)) {
+            if (tile.treasure_id != 0 && game.treasure.list[tile.treasure_id].category_id < TV_MAX_OBJECT &&
+                !caveTileVisible(coord)) {
                 tile.field_mark = true;
                 dungeonLiteSpot(coord);
                 detected = true;
@@ -244,7 +266,9 @@ bool spellDetectSecretDoorssWithinVicinity() {
                 tile.field_mark = true;
                 trapChangeVisibility(coord);
                 detected = true;
-            } else if ((game.treasure.list[tile.treasure_id].category_id == TV_UP_STAIR || game.treasure.list[tile.treasure_id].category_id == TV_DOWN_STAIR) && !tile.field_mark) {
+            } else if ((game.treasure.list[tile.treasure_id].category_id == TV_UP_STAIR ||
+                        game.treasure.list[tile.treasure_id].category_id == TV_DOWN_STAIR) &&
+                       !tile.field_mark) {
                 // Staircases
 
                 tile.field_mark = true;
@@ -264,7 +288,8 @@ bool spellDetectInvisibleCreaturesWithinVicinity() {
     for (int id = next_free_monster_id - 1; id >= config::monsters::MON_MIN_INDEX_ID; id--) {
         Monster_t &monster = monsters[id];
 
-        if (coordInsidePanel(Coord_t{monster.pos.y, monster.pos.x}) && ((creatures_list[monster.creature_id].movement & config::monsters::move::CM_INVISIBLE) != 0u)) {
+        if (coordInsidePanel(Coord_t{monster.pos.y, monster.pos.x}) &&
+            ((creatures_list[monster.creature_id].movement & config::monsters::move::CM_INVISIBLE) != 0u)) {
             monster.lit = true;
 
             // works correctly even if hallucinating
@@ -322,8 +347,8 @@ bool spellDarkenArea(Coord_t coord) {
     if (dg.floor[coord.y][coord.x].perma_lit_room && dg.current_level > 0) {
         int half_height = (SCREEN_HEIGHT / 2);
         int half_width = (SCREEN_WIDTH / 2);
-        int start_row = (coord.y / half_height) * half_height + 1;
-        int start_col = (coord.x / half_width) * half_width + 1;
+        int start_row = (coord.y / half_height) * half_height;
+        int start_col = (coord.x / half_width) * half_width;
         int end_row = start_row + half_height - 1;
         int end_col = start_col + half_width - 1;
 
@@ -536,7 +561,9 @@ bool spellDestroyAdjacentDoorsTraps() {
 
             Inventory_t &item = game.treasure.list[tile.treasure_id];
 
-            if ((item.category_id >= TV_INVIS_TRAP && item.category_id <= TV_CLOSED_DOOR && item.category_id != TV_RUBBLE) || item.category_id == TV_SECRET_DOOR) {
+            if ((item.category_id >= TV_INVIS_TRAP && item.category_id <= TV_CLOSED_DOOR &&
+                 item.category_id != TV_RUBBLE) ||
+                item.category_id == TV_SECRET_DOOR) {
                 if (dungeonDeleteObject(coord)) {
                     destroyed = true;
                 }
@@ -563,7 +590,8 @@ bool spellDetectMonsters() {
     for (int id = next_free_monster_id - 1; id >= config::monsters::MON_MIN_INDEX_ID; id--) {
         Monster_t &monster = monsters[id];
 
-        if (coordInsidePanel(Coord_t{monster.pos.y, monster.pos.x}) && (creatures_list[monster.creature_id].movement & config::monsters::move::CM_INVISIBLE) == 0) {
+        if (coordInsidePanel(Coord_t{monster.pos.y, monster.pos.x}) &&
+            (creatures_list[monster.creature_id].movement & config::monsters::move::CM_INVISIBLE) == 0) {
             monster.lit = true;
             detected = true;
 
@@ -713,7 +741,8 @@ bool spellDisarmAllInDirection(Coord_t coord, int direction) {
 }
 
 // Return flags for given type area affect -RAK-
-static void spellGetAreaAffectFlags(int spell_type, uint32_t &weapon_type, int &harm_type, bool (**destroy)(Inventory_t *)) {
+static void spellGetAreaAffectFlags(int spell_type, uint32_t &weapon_type, int &harm_type,
+                                    bool (**destroy)(Inventory_t *)) {
     switch (spell_type) {
         case MagicSpellFlags::MagicMissile:
             weapon_type = 0;
@@ -767,7 +796,8 @@ static void printBoltStrikesMonsterMessage(Creature_t const &creature, const std
 }
 
 // Light up, draw, and check for monster damage when Fire Bolt touches it.
-static void spellFireBoltTouchesMonster(Tile_t &tile, int damage, int harm_type, uint32_t weapon_id, const std::string &bolt_name) {
+static void spellFireBoltTouchesMonster(Tile_t &tile, int damage, int harm_type, uint32_t weapon_id,
+                                        const std::string &bolt_name) {
     Monster_t const &monster = monsters[tile.creature_id];
     Creature_t const &creature = creatures_list[monster.creature_id];
 
@@ -923,7 +953,8 @@ void spellFireBall(Coord_t coord, int direction, int damage_hp, int spell_type, 
                                 Monster_t const &monster = monsters[tile->creature_id];
                                 Creature_t const &creature = creatures_list[monster.creature_id];
 
-                                // lite up creature if visible, temp set permanent_light so that monsterUpdateVisibility works
+                                // lite up creature if visible, temp set permanent_light so that monsterUpdateVisibility
+                                // works
                                 bool saved_lit_status = tile->permanent_light;
                                 tile->permanent_light = true;
                                 monsterUpdateVisibility((int) tile->creature_id);
@@ -965,7 +996,8 @@ void spellFireBall(Coord_t coord, int direction, int damage_hp, int spell_type, 
                     spot.y = row;
                     spot.x = col;
 
-                    if (coordInBounds(spot) && coordInsidePanel(spot) && coordDistanceBetween(coord, spot) <= max_distance) {
+                    if (coordInBounds(spot) && coordInsidePanel(spot) &&
+                        coordDistanceBetween(coord, spot) <= max_distance) {
                         dungeonLiteSpot(spot);
                     }
                 }
@@ -1011,7 +1043,8 @@ void spellBreath(Coord_t coord, int monster_id, int damage_hp, int spell_type, c
 
     for (location.y = coord.y - 2; location.y <= coord.y + 2; location.y++) {
         for (location.x = coord.x - 2; location.x <= coord.x + 2; location.x++) {
-            if (coordInBounds(location) && coordDistanceBetween(coord, location) <= max_distance && los(coord, location)) {
+            if (coordInBounds(location) && coordDistanceBetween(coord, location) <= max_distance &&
+                los(coord, location)) {
                 Tile_t const &tile = dg.floor[location.y][location.x];
 
                 if (tile.treasure_id != 0 && (*destroy)(&game.treasure.list[tile.treasure_id])) {
@@ -1046,16 +1079,21 @@ void spellBreath(Coord_t coord, int monster_id, int damage_hp, int spell_type, c
                         monster.sleep_count = 0;
 
                         if (monster.hp < 0) {
-                            uint32_t treasure_id = monsterDeath(Coord_t{monster.pos.y, monster.pos.x}, creature.movement);
+                            uint32_t treasure_id =
+                                monsterDeath(Coord_t{monster.pos.y, monster.pos.x}, creature.movement);
 
                             if (monster.lit) {
-                                auto tmp =
-                                    (uint32_t) ((creature_recall[monster.creature_id].movement & config::monsters::move::CM_TREASURE) >> config::monsters::move::CM_TR_SHIFT);
-                                if (tmp > ((treasure_id & config::monsters::move::CM_TREASURE) >> config::monsters::move::CM_TR_SHIFT)) {
-                                    treasure_id = (uint32_t) ((treasure_id & ~config::monsters::move::CM_TREASURE) | (tmp << config::monsters::move::CM_TR_SHIFT));
+                                auto tmp = (uint32_t) ((creature_recall[monster.creature_id].movement &
+                                                        config::monsters::move::CM_TREASURE) >>
+                                                       config::monsters::move::CM_TR_SHIFT);
+                                if (tmp > ((treasure_id & config::monsters::move::CM_TREASURE) >>
+                                           config::monsters::move::CM_TR_SHIFT)) {
+                                    treasure_id = (uint32_t) ((treasure_id & ~config::monsters::move::CM_TREASURE) |
+                                                              (tmp << config::monsters::move::CM_TR_SHIFT));
                                 }
                                 creature_recall[monster.creature_id].movement =
-                                    (uint32_t) (treasure_id | (creature_recall[monster.creature_id].movement & ~config::monsters::move::CM_TREASURE));
+                                    (uint32_t) (treasure_id | (creature_recall[monster.creature_id].movement &
+                                                               ~config::monsters::move::CM_TREASURE));
                             }
 
                             // It ate an already processed monster. Handle normally.
@@ -1150,7 +1188,7 @@ bool spellRechargeItem(int number_of_charges) {
         inventoryDestroyItem(item_id);
     } else {
         number_of_charges = (number_of_charges / (item.depth_first_found + 2)) + 1;
-        item.misc_use += 2 + randomNumber(number_of_charges);
+        narrowAdd(item.misc_use, 2 + randomNumber(number_of_charges));
 
         if (spellItemIdentified(item)) {
             spellItemRemoveIdentification(item);
@@ -1271,14 +1309,14 @@ bool spellSpeedMonster(Coord_t coord, int direction, int speed) {
             auto name = monsterNameDescription(creature.name, monster.lit);
 
             if (speed > 0) {
-                monster.speed += speed;
+                narrowAdd(monster.speed, speed);
                 monster.sleep_count = 0;
 
                 changed = true;
 
                 printMonsterActionText(name, "starts moving faster.");
             } else if (randomNumber(MON_MAX_LEVELS) > creature.level) {
-                monster.speed += speed;
+                narrowAdd(monster.speed, speed);
                 monster.sleep_count = 0;
 
                 changed = true;
@@ -1320,7 +1358,8 @@ bool spellConfuseMonster(Coord_t coord, int direction) {
 
             auto name = monsterNameDescription(creature.name, monster.lit);
 
-            if (randomNumber(MON_MAX_LEVELS) < creature.level || ((creature.defenses & config::monsters::defense::CD_NO_SLEEP) != 0)) {
+            if (randomNumber(MON_MAX_LEVELS) < creature.level ||
+                ((creature.defenses & config::monsters::defense::CD_NO_SLEEP) != 0)) {
                 if (monster.lit && ((creature.defenses & config::monsters::defense::CD_NO_SLEEP) != 0)) {
                     creature_recall[monster.creature_id].defenses |= config::monsters::defense::CD_NO_SLEEP;
                 }
@@ -1415,7 +1454,8 @@ bool spellSleepMonster(Coord_t coord, int direction) {
 
             auto name = monsterNameDescription(creature.name, monster.lit);
 
-            if (randomNumber(MON_MAX_LEVELS) < creature.level || ((creature.defenses & config::monsters::defense::CD_NO_SLEEP) != 0)) {
+            if (randomNumber(MON_MAX_LEVELS) < creature.level ||
+                ((creature.defenses & config::monsters::defense::CD_NO_SLEEP) != 0)) {
                 if (monster.lit && ((creature.defenses & config::monsters::defense::CD_NO_SLEEP) != 0)) {
                     creature_recall[monster.creature_id].defenses |= config::monsters::defense::CD_NO_SLEEP;
                 }
@@ -1530,7 +1570,8 @@ bool spellDestroyDoorsTrapsInDirection(Coord_t coord, int direction) {
         if (tile->treasure_id != 0) {
             Inventory_t &item = game.treasure.list[tile->treasure_id];
 
-            if (item.category_id == TV_INVIS_TRAP || item.category_id == TV_CLOSED_DOOR || item.category_id == TV_VIS_TRAP || item.category_id == TV_OPEN_DOOR ||
+            if (item.category_id == TV_INVIS_TRAP || item.category_id == TV_CLOSED_DOOR ||
+                item.category_id == TV_VIS_TRAP || item.category_id == TV_OPEN_DOOR ||
                 item.category_id == TV_SECRET_DOOR) {
                 if (dungeonDeleteObject(coord)) {
                     destroyed = true;
@@ -1645,7 +1686,7 @@ bool spellBuildWall(Coord_t coord, int direction) {
             } else if (creature.sprite == 'E' || creature.sprite == 'X') {
                 // must be an earth elemental, an earth spirit,
                 // or a Xorn to increase its hit points
-                monster.hp += diceRoll(Dice_t{4, 8});
+                narrowAdd(monster.hp, diceRoll(Dice_t{4, 8}));
             }
         }
 
@@ -1801,7 +1842,8 @@ bool spellMassGenocide() {
         Monster_t const &monster = monsters[id];
         Creature_t const &creature = creatures_list[monster.creature_id];
 
-        if (monster.distance_from_player <= config::monsters::MON_MAX_SIGHT && (creature.movement & config::monsters::move::CM_WIN) == 0) {
+        if (monster.distance_from_player <= config::monsters::MON_MAX_SIGHT &&
+            (creature.movement & config::monsters::move::CM_WIN) == 0) {
             killed = true;
             dungeonDeleteMonster(id);
         }
@@ -1857,7 +1899,7 @@ bool spellSpeedAllMonsters(int speed) {
         }
 
         if (speed > 0) {
-            monster.speed += speed;
+            narrowAdd(monster.speed, speed);
             monster.sleep_count = 0;
 
             if (monster.lit) {
@@ -1865,7 +1907,7 @@ bool spellSpeedAllMonsters(int speed) {
                 printMonsterActionText(name, "starts moving faster.");
             }
         } else if (randomNumber(MON_MAX_LEVELS) > creature.level) {
-            monster.speed += speed;
+            narrowAdd(monster.speed, speed);
             monster.sleep_count = 0;
 
             if (monster.lit) {
@@ -1895,7 +1937,8 @@ bool spellSleepAllMonsters() {
             continue; // do nothing
         }
 
-        if (randomNumber(MON_MAX_LEVELS) < creature.level || ((creature.defenses & config::monsters::defense::CD_NO_SLEEP) != 0)) {
+        if (randomNumber(MON_MAX_LEVELS) < creature.level ||
+            ((creature.defenses & config::monsters::defense::CD_NO_SLEEP) != 0)) {
             if (monster.lit) {
                 if ((creature.defenses & config::monsters::defense::CD_NO_SLEEP) != 0) {
                     creature_recall[monster.creature_id].defenses |= config::monsters::defense::CD_NO_SLEEP;
@@ -1951,7 +1994,8 @@ bool spellDetectEvil() {
     for (int id = next_free_monster_id - 1; id >= config::monsters::MON_MIN_INDEX_ID; id--) {
         Monster_t &monster = monsters[id];
 
-        if (coordInsidePanel(Coord_t{monster.pos.y, monster.pos.x}) && ((creatures_list[monster.creature_id].defenses & config::monsters::defense::CD_EVIL) != 0)) {
+        if (coordInsidePanel(Coord_t{monster.pos.y, monster.pos.x}) &&
+            ((creatures_list[monster.creature_id].defenses & config::monsters::defense::CD_EVIL) != 0)) {
             monster.lit = true;
 
             detected = true;
@@ -1981,7 +2025,6 @@ bool spellChangePlayerHitPoints(int adjustment) {
     py.misc.current_hp += adjustment;
     if (py.misc.current_hp > py.misc.max_hp) {
         py.misc.current_hp = py.misc.max_hp;
-        py.misc.current_hp_fraction = 0;
     }
     printCharacterCurrentHitPoints();
 
@@ -2028,7 +2071,7 @@ static void earthquakeHitsMonster(int monster_id) {
     } else if (creature.sprite == 'E' || creature.sprite == 'X') {
         // must be an earth elemental or an earth spirit, or a
         // Xorn increase its hit points
-        monster.hp += diceRoll(Dice_t{4, 8});
+        narrowAdd(monster.hp, diceRoll(Dice_t{4, 8}));
     }
 }
 
@@ -2102,8 +2145,8 @@ bool spellDispelCreature(int creature_defense, int damage) {
     for (int id = next_free_monster_id - 1; id >= config::monsters::MON_MIN_INDEX_ID; id--) {
         Monster_t const &monster = monsters[id];
 
-        if (monster.distance_from_player <= config::monsters::MON_MAX_SIGHT && ((creature_defense & creatures_list[monster.creature_id].defenses) != 0) &&
-            los(py.pos, monster.pos)) {
+        if (monster.distance_from_player <= config::monsters::MON_MAX_SIGHT &&
+            ((creature_defense & creatures_list[monster.creature_id].defenses) != 0) && los(py.pos, monster.pos)) {
             Creature_t const &creature = creatures_list[monster.creature_id];
 
             creature_recall[monster.creature_id].defenses |= creature_defense;
@@ -2122,6 +2165,8 @@ bool spellDispelCreature(int creature_defense, int damage) {
             }
 
             if (hit >= 0) {
+                py.misc.exp +=
+                    (vax_float_t(creature.kill_exp_value) * (vax_float_t(creature.level) / py.misc.level)).round();
                 displayCharacterExperience();
             }
         }
@@ -2138,7 +2183,8 @@ bool spellTurnUndead() {
         Monster_t &monster = monsters[id];
         Creature_t const &creature = creatures_list[monster.creature_id];
 
-        if (monster.distance_from_player <= config::monsters::MON_MAX_SIGHT && ((creature.defenses & config::monsters::defense::CD_UNDEAD) != 0) && los(py.pos, monster.pos)) {
+        if (monster.distance_from_player <= config::monsters::MON_MAX_SIGHT &&
+            ((creature.defenses & config::monsters::defense::CD_UNDEAD) != 0) && los(py.pos, monster.pos)) {
             auto name = monsterNameDescription(creature.name, monster.lit);
 
             if (py.misc.level + 1 > creature.level || randomNumber(5) == 1) {
@@ -2239,7 +2285,7 @@ void spellLoseEXP(int32_t adjustment) {
     displayCharacterExperience();
 
     int exp = 0;
-    while ((signed) (py.base_exp_levels[exp] * py.misc.experience_factor / 100) <= py.misc.exp) {
+    while (exp < PLAYER_MAX_LEVEL - 1 && playerExperienceAtLevel((uint16_t) (exp + 1)) <= py.misc.exp) {
         exp++;
     }
 
@@ -2347,7 +2393,7 @@ void spellDestroyArea(Coord_t coord) {
     }
 
     printMessage("There is a searing blast of light!");
-    py.flags.blind += 10 + randomNumber(10);
+    narrowAdd(py.flags.blind, 10 + randomNumber(10));
 }
 
 // Enchants a plus onto an item. -RAK-

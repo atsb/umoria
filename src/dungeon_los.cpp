@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 // LOS (line-of-sight) and Looking functions
 
@@ -20,8 +36,8 @@
 // We don't consider the line to be "passing through" a tile if it only passes
 // across one corner of that tile.
 
-// Because this function uses (short) ints for all calculations, overflow may
-// occur if deltaX and deltaY exceed 90.
+// Returns true if no obstructions between two given points -RAK-
+// Matches VMS Moria 4.50 Pascal los() using VAX F_FLOAT arithmetic.
 bool los(Coord_t from, Coord_t to) {
     int delta_x = to.x - from.x;
     int delta_y = to.y - from.y;
@@ -163,16 +179,11 @@ bool los(Coord_t from, Coord_t to) {
                 if (tileIsClosedSpace(dg.floor[yy][xx].feature_id)) {
                     return false;
                 }
-                yy += y_sign;
-                dx -= scale;
-            } else {
-                xx += x_sign;
-                yy += y_sign;
-                dx -= scale;
-            }
+            } while (x1 != x2 && flag);
         }
-        return true;
     }
+
+    return flag;
 }
 
 /*
@@ -497,7 +508,8 @@ static bool lookSee(Coord_t coord, bool &transparent) {
 
     if (los_rocks_and_objects == 0 && tile.creature_id > 1 && monsters[tile.creature_id].lit) {
         j = monsters[tile.creature_id].creature_id;
-        (void) snprintf(msg, MORIA_OBJ_DESC_SIZE, "%s %s %s. [(r)ecall]", description, isVowel(creatures_list[j].name[0]) ? "an" : "a", creatures_list[j].name);
+        (void) snprintf(msg, MORIA_OBJ_DESC_SIZE, "%s %s %s. [(r)ecall]", description,
+                        isVowel(creatures_list[j].name[0]) ? "an" : "a", creatures_list[j].name);
         description = "It is on";
         putStringClearToEOL(msg, Coord_t{0, 0});
 

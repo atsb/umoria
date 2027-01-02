@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 // Code for priest spells
 
@@ -134,15 +150,16 @@ static void playerRecitePrayer(int prayer_type) {
             }
             break;
         case PriestSpellTypes::ResistHeadCold:
-            py.flags.heat_resistance += randomNumber(10) + 10;
-            py.flags.cold_resistance += randomNumber(10) + 10;
+            narrowAdd(py.flags.heat_resistance, randomNumber(10) + 10);
+            narrowAdd(py.flags.cold_resistance, randomNumber(10) + 10);
             break;
         case PriestSpellTypes::NeutralizePoison:
             (void) playerCurePoison();
             break;
         case PriestSpellTypes::OrbOfDraining:
             if (getDirectionWithMemory(CNIL, dir)) {
-                spellFireBall(py.pos, dir, (diceRoll(Dice_t{3, 6}) + py.misc.level), MagicSpellFlags::HolyOrb, "Black Sphere");
+                spellFireBall(py.pos, dir, (diceRoll(Dice_t{3, 6}) + py.misc.level), MagicSpellFlags::HolyOrb,
+                              "Black Sphere");
             }
             break;
         case PriestSpellTypes::CureSeriousWounds:
@@ -253,12 +270,12 @@ void pray() {
         return;
     }
 
-    if (spell.mana_required > py.misc.current_mana) {
+    if (vax_float_t(spell.mana_required) > py.misc.current_mana) {
         printMessage("You faint from fatigue!");
 
-        py.flags.paralysis = (int16_t) randomNumber((5 * (spell.mana_required - py.misc.current_mana)));
+        py.flags.paralysis =
+            (int16_t) randomNumber((5 * (vax_float_t(spell.mana_required) - py.misc.current_mana).trunc()));
         py.misc.current_mana = 0;
-        py.misc.current_mana_fraction = 0;
 
         if (randomNumber(3) == 1) {
             printMessage("You have damaged your health!");

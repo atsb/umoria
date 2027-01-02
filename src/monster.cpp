@@ -1,7 +1,23 @@
 // Copyright (c) 1981-86 Robert A. Koeneke
 // Copyright (c) 1987-94 James E. Wilson
+// Copyright (c) 2026 atsb
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
+//
+// This file is part of Umoria.
+//
+// Umoria is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Umoria is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Umoria. If not, see <https://www.gnu.org/licenses/>.
 
 // Handle monster movement and attacks
 
@@ -11,7 +27,8 @@
 // within updateMonsters() via monsterPlaceNew() and monsterSummon().
 int hack_monptr = -1;
 
-static bool executeAttackOnPlayer(uint8_t creature_level, int16_t &monster_hp, int monster_id, int attack_type, int damage, vtype_t death_description, bool noticed);
+static bool executeAttackOnPlayer(uint8_t creature_level, int16_t &monster_hp, int monster_id, int attack_type,
+                                  int damage, vtype_t death_description, bool noticed);
 
 static bool monsterIsVisible(Monster_t const &monster) {
     bool visible = false;
@@ -19,7 +36,8 @@ static bool monsterIsVisible(Monster_t const &monster) {
     Tile_t const &tile = dg.floor[monster.pos.y][monster.pos.x];
     Creature_t const &creature = creatures_list[monster.creature_id];
 
-    if (tile.permanent_light || tile.temporary_light || ((py.running_tracker != 0) && monster.distance_from_player < 2 && py.carrying_light)) {
+    if (tile.permanent_light || tile.temporary_light ||
+        ((py.running_tracker != 0) && monster.distance_from_player < 2 && py.carrying_light)) {
         // Normal sight.
         if ((creature.movement & config::monsters::move::CM_INVISIBLE) == 0) {
             visible = true;
@@ -27,7 +45,8 @@ static bool monsterIsVisible(Monster_t const &monster) {
             visible = true;
             creature_recall[monster.creature_id].movement |= config::monsters::move::CM_INVISIBLE;
         }
-    } else if (py.flags.see_infra > 0 && monster.distance_from_player <= py.flags.see_infra && ((creature.defenses & config::monsters::defense::CD_INFRA) != 0)) {
+    } else if (py.flags.see_infra > 0 && monster.distance_from_player <= py.flags.see_infra &&
+               ((creature.defenses & config::monsters::defense::CD_INFRA) != 0)) {
         // Infra vision.
         visible = true;
         creature_recall[monster.creature_id].defenses |= config::monsters::defense::CD_INFRA;
@@ -41,7 +60,8 @@ void monsterUpdateVisibility(int monster_id) {
     bool visible = false;
     Monster_t &monster = monsters[monster_id];
 
-    if (monster.distance_from_player <= config::monsters::MON_MAX_SIGHT && ((py.flags.status & config::player::status::PY_BLIND) == 0u) &&
+    if (monster.distance_from_player <= config::monsters::MON_MAX_SIGHT &&
+        ((py.flags.status & config::player::status::PY_BLIND) == 0u) &&
         coordInsidePanel(Coord_t{monster.pos.y, monster.pos.x})) {
         if (game.wizard_mode) {
             // Wizard sight.
@@ -442,14 +462,16 @@ static void monsterPrintAttackDescription(char *msg, int attack_id) {
     }
 }
 
-static void monsterConfuseOnAttack(Creature_t const &creature, Monster_t &monster, int attack_type, vtype_t monster_name, bool visible) {
+static void monsterConfuseOnAttack(Creature_t const &creature, Monster_t &monster, int attack_type,
+                                   vtype_t monster_name, bool visible) {
     if (py.flags.confuse_monster && attack_type != 99) {
         printMessage("Your hands stop glowing.");
         py.flags.confuse_monster = false;
 
         vtype_t msg = {'\0'};
 
-        if (randomNumber(MON_MAX_LEVELS) < creature.level || ((creature.defenses & config::monsters::defense::CD_NO_SLEEP) != 0)) {
+        if (randomNumber(MON_MAX_LEVELS) < creature.level ||
+            ((creature.defenses & config::monsters::defense::CD_NO_SLEEP) != 0)) {
             (void) snprintf(msg, MORIA_MESSAGE_SIZE, "%sis unaffected.", monster_name);
         } else {
             (void) snprintf(msg, MORIA_MESSAGE_SIZE, "%sappears confused.", monster_name);
@@ -498,7 +520,8 @@ static void monsterAttackPlayer(int monster_id) {
         uint8_t attack_desc = monster_attacks[damage_type_id].description_id;
         Dice_t dice = monster_attacks[damage_type_id].dice;
 
-        if (py.flags.protect_evil > 0 && ((creature.defenses & config::monsters::defense::CD_EVIL) != 0) && py.misc.level + 1 > creature.level) {
+        if (py.flags.protect_evil > 0 && ((creature.defenses & config::monsters::defense::CD_EVIL) != 0) &&
+            py.misc.level + 1 > creature.level) {
             if (monster.lit) {
                 creature_recall[monster.creature_id].defenses |= config::monsters::defense::CD_EVIL;
             }
@@ -525,7 +548,8 @@ static void monsterAttackPlayer(int monster_id) {
             }
 
             int damage = diceRoll(dice);
-            notice = executeAttackOnPlayer(creature.level, monster.hp, monster_id, attack_type, damage, death_description, notice);
+            notice = executeAttackOnPlayer(creature.level, monster.hp, monster_id, attack_type, damage,
+                                           death_description, notice);
 
             // Moved here from monsterMove, so that monster only confused if it
             // actually hits. A monster that has been repelled has not hit
@@ -536,7 +560,8 @@ static void monsterAttackPlayer(int monster_id) {
             // had previously noticed the attack (in which case all this does
             // is help player learn damage), note that in the second case do
             // not increase attacks if creature repelled (no damage done)
-            if ((notice || (visible && creature_recall[monster.creature_id].attacks[attack_counter] != 0 && attack_type != 99)) &&
+            if ((notice ||
+                 (visible && creature_recall[monster.creature_id].attacks[attack_counter] != 0 && attack_type != 99)) &&
                 creature_recall[monster.creature_id].attacks[attack_counter] < UCHAR_MAX) {
                 creature_recall[monster.creature_id].attacks[attack_counter]++;
             }
@@ -562,7 +587,8 @@ static void monsterAttackPlayer(int monster_id) {
     }
 }
 
-static void monsterOpenDoor(Tile_t &tile, int16_t monster_hp, uint32_t move_bits, bool &do_turn, bool &do_move, uint32_t &rcmove, Coord_t coord) {
+static void monsterOpenDoor(Tile_t &tile, int16_t monster_hp, uint32_t move_bits, bool &do_turn, bool &do_move,
+                            uint32_t &rcmove, Coord_t coord) {
     Inventory_t &item = game.treasure.list[tile.treasure_id];
 
     // Creature can open doors.
@@ -627,7 +653,8 @@ static void monsterOpenDoor(Tile_t &tile, int16_t monster_hp, uint32_t move_bits
     }
 }
 
-static void glyphOfWardingProtection(uint16_t creature_id, uint32_t move_bits, bool &do_move, bool &do_turn, Coord_t coord) {
+static void glyphOfWardingProtection(uint16_t creature_id, uint32_t move_bits, bool &do_move, bool &do_turn,
+                                     Coord_t coord) {
     if (randomNumber(config::treasure::OBJECTS_RUNE_PROTECTION) < creatures_list[creature_id].level) {
         if (coord.y == py.pos.y && coord.x == py.pos.x) {
             printMessage("The rune of protection is broken!");
@@ -645,7 +672,8 @@ static void glyphOfWardingProtection(uint16_t creature_id, uint32_t move_bits, b
     }
 }
 
-static void monsterMovesOnPlayer(Monster_t const &monster, uint8_t creature_id, int monster_id, uint32_t move_bits, bool &do_move, bool &do_turn, uint32_t &rcmove, Coord_t coord) {
+static void monsterMovesOnPlayer(Monster_t const &monster, uint8_t creature_id, int monster_id, uint32_t move_bits,
+                                 bool &do_move, bool &do_turn, uint32_t &rcmove, Coord_t coord) {
     if (creature_id == 1) {
         // if the monster is not lit, must call monsterUpdateVisibility, it
         // may be faster than character, and hence could have
@@ -661,7 +689,8 @@ static void monsterMovesOnPlayer(Monster_t const &monster, uint8_t creature_id, 
 
         // Creature eats other creatures?
         if (((move_bits & config::monsters::move::CM_EATS_OTHER) != 0u) &&
-            creatures_list[monster.creature_id].kill_exp_value >= creatures_list[monsters[creature_id].creature_id].kill_exp_value) {
+            creatures_list[monster.creature_id].kill_exp_value >=
+                creatures_list[monsters[creature_id].creature_id].kill_exp_value) {
             if (monsters[creature_id].lit) {
                 rcmove |= config::monsters::move::CM_EATS_OTHER;
             }
@@ -681,7 +710,8 @@ static void monsterMovesOnPlayer(Monster_t const &monster, uint8_t creature_id, 
     }
 }
 
-static void monsterAllowedToMove(Monster_t &monster, uint32_t move_bits, bool &do_turn, uint32_t &rcmove, Coord_t coord) {
+static void monsterAllowedToMove(Monster_t &monster, uint32_t move_bits, bool &do_turn, uint32_t &rcmove,
+                                 Coord_t coord) {
     // Pick up or eat an object
     if ((move_bits & config::monsters::move::CM_PICKS_UP) != 0u) {
         uint8_t treasure_id = dg.floor[coord.y][coord.x].treasure_id;
@@ -752,7 +782,8 @@ static void makeMove(int monster_id, int *directions, uint32_t &rcmove) {
         }
 
         // Glyph of warding present?
-        if (do_move && tile.treasure_id != 0 && game.treasure.list[tile.treasure_id].category_id == TV_VIS_TRAP && game.treasure.list[tile.treasure_id].sub_category_id == 99) {
+        if (do_move && tile.treasure_id != 0 && game.treasure.list[tile.treasure_id].category_id == TV_VIS_TRAP &&
+            game.treasure.list[tile.treasure_id].sub_category_id == 99) {
             glyphOfWardingProtection(monster.creature_id, move_bits, do_move, do_turn, coord);
         }
 
@@ -783,7 +814,8 @@ static bool monsterCanCastSpells(Monster_t const &monster, uint32_t spells) {
     return within_range && unobstructed;
 }
 
-void monsterExecuteCastingOfSpell(Monster_t &monster, int monster_id, int spell_id, uint8_t level, vtype_t monster_name, vtype_t death_description) {
+void monsterExecuteCastingOfSpell(Monster_t &monster, int monster_id, int spell_id, uint8_t level, vtype_t monster_name,
+                                  vtype_t death_description) {
     Coord_t coord = py.pos; //  only used for cases 14 and 15.
 
     // Cast the spell.
@@ -828,7 +860,7 @@ void monsterExecuteCastingOfSpell(Monster_t &monster, int monster_id, int spell_
             } else if (py.flags.blind > 0) {
                 py.flags.blind += 6;
             } else {
-                py.flags.blind += 12 + randomNumber(3);
+                narrowAdd(py.flags.blind, 12 + randomNumber(3));
             }
             break;
         case 12: // Cause Confuse
@@ -885,7 +917,7 @@ void monsterExecuteCastingOfSpell(Monster_t &monster, int monster_id, int spell_
             }
             break;
         case 17: // Drain Mana
-            if (py.misc.current_mana > 0) {
+            if (py.misc.current_mana.trunc() > 0) {
                 playerDisturb(1, 0);
 
                 vtype_t msg = {'\0'};
@@ -897,16 +929,19 @@ void monsterExecuteCastingOfSpell(Monster_t &monster, int monster_id, int spell_
                     printMessage(msg);
                 }
 
-                int num = (randomNumber((int) level) >> 1) + 1;
-                if (num > py.misc.current_mana) {
-                    num = py.misc.current_mana;
+                vax_float_t drained_mana(randomNumber((int) level));
+                if (drained_mana > py.misc.current_mana) {
+                    drained_mana = py.misc.current_mana;
                     py.misc.current_mana = 0;
-                    py.misc.current_mana_fraction = 0;
                 } else {
-                    py.misc.current_mana -= num;
+                    py.misc.current_mana -= drained_mana;
                 }
                 printCharacterCurrentMana();
-                monster.hp += 6 * (num);
+                int max_hp = maxDiceRoll(creatures_list[monster.creature_id].hit_die);
+                narrowAdd(monster.hp, 5 * drained_mana.trunc());
+                if (monster.hp > max_hp) {
+                    monster.hp = (int16_t) max_hp;
+                }
             }
             break;
         case 20: // Breath Light
@@ -1000,7 +1035,8 @@ static bool monsterCastSpell(int monster_id) {
 
     if (monster.lit) {
         creature_recall[monster.creature_id].spells |= 1L << (thrown_spell - 1);
-        if ((creature_recall[monster.creature_id].spells & config::monsters::spells::CS_FREQ) != config::monsters::spells::CS_FREQ) {
+        if ((creature_recall[monster.creature_id].spells & config::monsters::spells::CS_FREQ) !=
+            config::monsters::spells::CS_FREQ) {
             creature_recall[monster.creature_id].spells++;
         }
         if (game.character_is_dead && creature_recall[monster.creature_id].deaths < SHRT_MAX) {
@@ -1030,10 +1066,12 @@ bool monsterMultiply(Coord_t coord, int creature_id, int monster_id) {
                 // Creature there already?
                 if (tile.creature_id > 1) {
                     // Some critters are cannibalistic!
-                    bool cannibalistic = (creatures_list[creature_id].movement & config::monsters::move::CM_EATS_OTHER) != 0;
+                    bool cannibalistic =
+                        (creatures_list[creature_id].movement & config::monsters::move::CM_EATS_OTHER) != 0;
 
                     // Check the experience level -CJS-
-                    bool experienced = creatures_list[creature_id].kill_exp_value >= creatures_list[monsters[tile.creature_id].creature_id].kill_exp_value;
+                    bool experienced = creatures_list[creature_id].kill_exp_value >=
+                                       creatures_list[monsters[tile.creature_id].creature_id].kill_exp_value;
 
                     if (cannibalistic && experienced) {
                         // It ate an already processed monster. Handle * normally.
@@ -1295,14 +1333,16 @@ static void monsterMove(int monster_id, uint32_t &rcmove) {
     // Does the critter multiply?
     // rest could be negative, to be safe, only use mod with positive values.
     auto abs_rest_period = (int) std::abs((std::intmax_t) py.flags.rest);
-    if (((creature.movement & config::monsters::move::CM_MULTIPLY) != 0u) && config::monsters::MON_MAX_MULTIPLY_PER_LEVEL >= monster_multiply_total &&
+    if (((creature.movement & config::monsters::move::CM_MULTIPLY) != 0u) &&
+        config::monsters::MON_MAX_MULTIPLY_PER_LEVEL >= monster_multiply_total &&
         (abs_rest_period % config::monsters::MON_MULTIPLY_ADJUST) == 0) {
         monsterMultiplyCritter(monster, monster_id, rcmove);
     }
 
     // if in wall, must immediately escape to a clear area
     // then monster movement finished
-    if (((creature.movement & config::monsters::move::CM_PHASE) == 0u) && dg.floor[monster.pos.y][monster.pos.x].feature_id >= MIN_CAVE_WALL) {
+    if (((creature.movement & config::monsters::move::CM_PHASE) == 0u) &&
+        dg.floor[monster.pos.y][monster.pos.x].feature_id >= MIN_CAVE_WALL) {
         monsterMoveOutOfWall(monster, monster_id, rcmove);
         return;
     }
@@ -1414,7 +1454,8 @@ static void monsterAttackingUpdate(Monster_t &monster, int monster_id, int moves
         // Monsters trapped in rock must be given a turn also,
         // so that they will die/dig out immediately.
         if (monster.lit || monster.distance_from_player <= creatures_list[monster.creature_id].area_affect_radius ||
-            (((creatures_list[monster.creature_id].movement & config::monsters::move::CM_PHASE) == 0u) && dg.floor[monster.pos.y][monster.pos.x].feature_id >= MIN_CAVE_WALL)) {
+            (((creatures_list[monster.creature_id].movement & config::monsters::move::CM_PHASE) == 0u) &&
+             dg.floor[monster.pos.y][monster.pos.x].feature_id >= MIN_CAVE_WALL)) {
             if (monster.sleep_count > 0) {
                 if (py.flags.aggravate) {
                     monster.sleep_count = 0;
@@ -1437,7 +1478,8 @@ static void monsterAttackingUpdate(Monster_t &monster, int monster_id, int moves
 
             if (monster.stunned_amount != 0) {
                 // NOTE: Balrog = 100*100 = 10000, it always recovers instantly
-                if (randomNumber(5000) < creatures_list[monster.creature_id].level * creatures_list[monster.creature_id].level) {
+                if (randomNumber(5000) <
+                    creatures_list[monster.creature_id].level * creatures_list[monster.creature_id].level) {
                     monster.stunned_amount = 0;
                 } else {
                     monster.stunned_amount--;
@@ -1510,7 +1552,7 @@ int monsterTakeHit(int monster_id, int damage) {
     Creature_t const &creature = creatures_list[monster.creature_id];
 
     monster.sleep_count = 0;
-    monster.hp -= damage;
+    narrowSubtract(monster.hp, damage);
 
     if (monster.hp >= 0) {
         return -1;
@@ -1521,10 +1563,12 @@ int monsterTakeHit(int monster_id, int damage) {
     Recall_t &memory = creature_recall[monster.creature_id];
 
     if ((py.flags.blind < 1 && monster.lit) || ((creature.movement & config::monsters::move::CM_WIN) != 0u)) {
-        auto tmp = (uint32_t) ((memory.movement & config::monsters::move::CM_TREASURE) >> config::monsters::move::CM_TR_SHIFT);
+        auto tmp =
+            (uint32_t) ((memory.movement & config::monsters::move::CM_TREASURE) >> config::monsters::move::CM_TR_SHIFT);
 
         if (tmp > ((treasure_flags & config::monsters::move::CM_TREASURE) >> config::monsters::move::CM_TR_SHIFT)) {
-            treasure_flags = (uint32_t) ((treasure_flags & ~config::monsters::move::CM_TREASURE) | (tmp << config::monsters::move::CM_TR_SHIFT));
+            treasure_flags = (uint32_t) ((treasure_flags & ~config::monsters::move::CM_TREASURE) |
+                                         (tmp << config::monsters::move::CM_TR_SHIFT));
         }
 
         memory.movement = (uint32_t) ((memory.movement & ~config::monsters::move::CM_TREASURE) | treasure_flags);
@@ -1675,7 +1719,8 @@ bool monsterSleep(Coord_t coord) {
 
             auto name = monsterNameDescription(creature.name, monster.lit);
 
-            if (randomNumber(MON_MAX_LEVELS) < creature.level || ((creature.defenses & config::monsters::defense::CD_NO_SLEEP) != 0)) {
+            if (randomNumber(MON_MAX_LEVELS) < creature.level ||
+                ((creature.defenses & config::monsters::defense::CD_NO_SLEEP) != 0)) {
                 if (monster.lit && ((creature.defenses & config::monsters::defense::CD_NO_SLEEP) != 0)) {
                     creature_recall[monster.creature_id].defenses |= config::monsters::defense::CD_NO_SLEEP;
                 }
@@ -1693,15 +1738,15 @@ bool monsterSleep(Coord_t coord) {
     return asleep;
 }
 
-static bool executeAttackOnPlayer(uint8_t creature_level, int16_t &monster_hp, int monster_id, int attack_type, int damage, vtype_t death_description, bool noticed) {
+static bool executeAttackOnPlayer(uint8_t creature_level, int16_t &monster_hp, int monster_id, int attack_type,
+                                  int damage, vtype_t death_description, bool noticed) {
     int item_pos_start;
     int item_pos_end;
     int32_t gold;
 
     switch (attack_type) {
         case 1: // Normal attack
-            // round half-way case down
-            damage -= ((py.misc.ac + py.misc.magical_ac) * damage) / 200;
+            damage -= ((vax_float_t(py.misc.ac + py.misc.magical_ac) / 100.0) * damage).round();
             playerTakesHit(damage, death_description);
             break;
         case 2: // Lose Strength
@@ -1720,7 +1765,7 @@ static bool executeAttackOnPlayer(uint8_t creature_level, int16_t &monster_hp, i
             if (randomNumber(2) == 1) {
                 if (py.flags.confused < 1) {
                     printMessage("You feel confused.");
-                    py.flags.confused += randomNumber((int) creature_level);
+                    narrowAdd(py.flags.confused, randomNumber((int) creature_level));
                 } else {
                     noticed = false;
                 }
@@ -1735,7 +1780,7 @@ static bool executeAttackOnPlayer(uint8_t creature_level, int16_t &monster_hp, i
                 printMessage("You resist the effects!");
             } else if (py.flags.afraid < 1) {
                 printMessage("You are suddenly afraid!");
-                py.flags.afraid += 3 + randomNumber((int) creature_level);
+                narrowAdd(py.flags.afraid, 3 + randomNumber((int) creature_level));
             } else {
                 py.flags.afraid += 3;
                 noticed = false;
@@ -1765,7 +1810,7 @@ static bool executeAttackOnPlayer(uint8_t creature_level, int16_t &monster_hp, i
         case 10: // Blindness attack
             playerTakesHit(damage, death_description);
             if (py.flags.blind < 1) {
-                py.flags.blind += 10 + randomNumber((int) creature_level);
+                narrowAdd(py.flags.blind, 10 + randomNumber((int) creature_level));
                 printMessage("Your eyes begin to sting.");
             } else {
                 py.flags.blind += 5;
@@ -1791,7 +1836,7 @@ static bool executeAttackOnPlayer(uint8_t creature_level, int16_t &monster_hp, i
             if (py.flags.paralysis < 1 && randomNumber(124) < py.stats.used[PlayerAttr::A_DEX]) {
                 printMessage("You quickly protect your money pouch!");
             } else {
-                gold = (py.misc.au / 10) + randomNumber(25);
+                gold = (vax_float_t(py.misc.au) / 10.0).trunc() + randomNumber(25);
                 if (gold > py.misc.au) {
                     py.misc.au = 0;
                 } else {
@@ -1820,7 +1865,7 @@ static bool executeAttackOnPlayer(uint8_t creature_level, int16_t &monster_hp, i
         case 14: // Poison
             playerTakesHit(damage, death_description);
             printMessage("You feel very sick.");
-            py.flags.poisoned += randomNumber((int) creature_level) + 5;
+            narrowAdd(py.flags.poisoned, randomNumber((int) creature_level) + 5);
             break;
         case 15: // Lose dexterity
             playerTakesHit(damage, death_description);

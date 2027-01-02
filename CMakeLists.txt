@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.6 FATAL_ERROR)
+cmake_minimum_required(VERSION 3.20 FATAL_ERROR)
 
 # Do not allow in-source builds
 if (${CMAKE_SOURCE_DIR} STREQUAL "${PROJECT_SOURCE_DIR}/src")
@@ -23,52 +23,15 @@ else ()
 endif ()
 
 # Compiler settings
-set(CMAKE_CXX_STANDARD 14)
+set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED on)
-
-#
-# Core set of warnings
-#
-# set(cxx_warnings "-Wall")
-# set(cxx_warnings "${cxx_warnings} -Wextra")
-# set(cxx_warnings "${cxx_warnings} -Wpedantic")
-# set(cxx_warnings "${cxx_warnings} -Wshadow")
-# set(cxx_warnings "${cxx_warnings} -Werror")
-# set(cxx_warnings "${cxx_warnings} -pedantic-errors")
-# set(cxx_warnings "${cxx_warnings} -Weffc++ ")
-
-# Additional warnings
-# set(cxx_warnings "${cxx_warnings} -Wcast-align")
-# set(cxx_warnings "${cxx_warnings} -Wdisabled-optimization")
-# set(cxx_warnings "${cxx_warnings} -Wfloat-equal")
-# set(cxx_warnings "${cxx_warnings} -Winline")
-# set(cxx_warnings "${cxx_warnings} -Winvalid-pch")
-# set(cxx_warnings "${cxx_warnings} -Wmissing-format-attribute")
-# set(cxx_warnings "${cxx_warnings} -Wmissing-include-dirs")
-# set(cxx_warnings "${cxx_warnings} -Wpacked")
-# set(cxx_warnings "${cxx_warnings} -Wredundant-decls")
-# set(cxx_warnings "${cxx_warnings} -Wswitch-default")
-# set(cxx_warnings "${cxx_warnings} -Wswitch-enum")
-# set(cxx_warnings "${cxx_warnings} -Wunreachable-code")
-# set(cxx_warnings "${cxx_warnings} -Wwrite-strings")
-# set(cxx_warnings "${cxx_warnings} -Wno-deprecated-declarations")
-
-# Some very strict warnings, that will be nice to use, but require some hefty refactoring
-# set(cxx_warnings "${cxx_warnings} -Wcast-qual")
-# set(cxx_warnings "${cxx_warnings} -Wconversion")
-# set(cxx_warnings "${cxx_warnings} -Wformat=2")
-# set(cxx_warnings "${cxx_warnings} -Wpadded")
-# set(cxx_warnings "${cxx_warnings} -Wstrict-overflow")
-# set(cxx_warnings "${cxx_warnings} -fno-strict-aliasing")
-
-set(cxx_warnings "${cxx_warnings} -Wno-format-overflow")
-set(cxx_warnings "${cxx_warnings} -Wno-format-truncation")
+set(CMAKE_CXX_EXTENSIONS off)
 
 #
 # Set the flags and warnings for the debug/release builds
 #
-set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -g3 -O0 ${cxx_warnings}")
-set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -O2 ${cxx_warnings}")
+set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -g3 -O0")
+set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -O2")
 
 
 #
@@ -101,6 +64,7 @@ set(
         ${source_dir}/treasure.h
         ${source_dir}/types.h
         ${source_dir}/ui.h
+        ${source_dir}/vax_ffloat.h
         ${source_dir}/version.h
         ${source_dir}/wizard.h
         ${source_dir}/config.cpp
@@ -153,6 +117,7 @@ set(
         ${source_dir}/ui.cpp
         ${source_dir}/ui_inventory.cpp
         ${source_dir}/ui_io.cpp
+        ${source_dir}/vax_ffloat.cpp
         ${source_dir}/wizard.cpp
 )
 
@@ -278,11 +243,13 @@ elseif ((MSYS OR MINGW) AND NOT "$ENV{MINGW}" STREQUAL "")
 
     set(CURSES_INCLUDE_DIR "/$ENV{MINGW}/include/")
     set(CURSES_LIBRARIES "/$ENV{MINGW}/lib/libncurses.a")
+elseif (DEFINED CURSES_INCLUDE_DIR AND DEFINED CURSES_LIBRARIES)
+    message(STATUS "NOTE: Using user-specified Curses: ${CURSES_LIBRARIES}")
 else ()
-    message(STATUS "NOTE: Configuring build for macOS/Linux release...")
+    message(STATUS "NOTE: Locating the platform Curses implementation...")
     set(CURSES_NEED_NCURSES TRUE)
     find_package(Curses REQUIRED)
 endif ()
 
-include_directories(${CURSES_INCLUDE_DIR})
+target_include_directories(umoria PRIVATE ${CURSES_INCLUDE_DIR})
 target_link_libraries(umoria ${CURSES_LIBRARIES})
