@@ -38,8 +38,8 @@ static void moriaTerminalInitialize() {
     raw();                 // <curses.h> disable control characters. I.e. Ctrl-C does not work!
     noecho();              // <curses.h> do not echo typed characters
     nonl();                // <curses.h> disable translation return/newline for detection of return key
-    keypad(stdscr, false); // <curses.h> disable keypad input as we handle that ourselves
-    // curs_set(0);        // <curses.h> sets the appearance of the cursor based on the value of visibility
+    keypad(stdscr, true); // <curses.h> translate terminal arrow sequences into KEY_* values
+    (void) curs_set(0);    // Hide the terminal cursor; curses otherwise leaves it over the last tile drawn.
 
 #ifdef __APPLE__
     set_escdelay(50); // <curses.h> default delay on macOS is 1 second, let's do something about that!
@@ -255,6 +255,22 @@ void messageLineClear() {
     move(coord.y, coord.x);
 }
 
+static bool isMovementKey(char key) {
+    switch (key) {
+        case '1':
+        case '2':
+        case '3':
+        case '4':
+        case '6':
+        case '7':
+        case '8':
+        case '9':
+            return true;
+        default:
+            return false;
+    }
+}
+
 // Outputs message to top line of screen
 // These messages are kept for later reference.
 void printMessage(const char *msg) {
@@ -286,7 +302,12 @@ void printMessage(const char *msg) {
             char key;
             do {
                 key = getKeyInput();
-            } while ((key != ' ') && (key != ESCAPE) && (key != '\n') && (key != '\r'));
+            } while ((key != ' ') && (key != ESCAPE) && (key != '\n') && (key != '\r') &&
+                     !isMovementKey(key));
+
+            if (isMovementKey(key) && ungetch(key) == ERR) {
+                abort();
+            }
         } else {
             combine_messages = true;
         }
@@ -376,6 +397,23 @@ char getKeyInput() {
                 }
                 endGame();
             }
+            return ESCAPE;
+        }
+
+        switch (ch) {
+            case KEY_UP:
+                return '8';
+            case KEY_DOWN:
+                return '2';
+            case KEY_LEFT:
+                return '4';
+            case KEY_RIGHT:
+                return '6';
+            default:
+                break;
+        }
+
+        if (ch > 0xFF) {
             return ESCAPE;
         }
 
@@ -537,14 +575,12 @@ void waitForContinueKey(int line_number) {
 // the count, with a call made for commands like run or rest.
 bool checkForNonBlockingKeyPress(int microseconds) {
 #ifdef _WIN32
-    (void) microseconds;
-
-    // Ugly non-blocking read...Ugh! -MRC-
-    timeout(8);
-    int result = getch();
+    timeout((microseconds + 999) / 1000);
+    int ch = getch();
     timeout(-1);
-
-    return result > 0;
+    if (ch == ERR) {
+        return false;
+    }
 #else
     struct timeval tbuf{};
     int ch;
@@ -563,11 +599,15 @@ bool checkForNonBlockingKeyPress(int microseconds) {
             eof_flag++;
             return false;
         }
-        return true;
+    } else {
+        return false;
     }
-
-    return false;
 #endif
+
+    if (ungetch(ch) == ERR) {
+        abort();
+    }
+    return true;
 }
 
 // Find a default user name from the system.

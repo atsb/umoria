@@ -136,8 +136,6 @@ set(
         data_files
         data/help.txt
         data/help_wizard.txt
-        data/rl_help.txt
-        data/rl_help_wizard.txt
         data/welcome.txt
         data/death_tomb.txt
         data/death_royal.txt
@@ -202,6 +200,16 @@ set(resources ${data_files} ${support_files})
 add_executable(umoria ${source_files} ${resources})
 
 if (MSVC)
+    set_property(TARGET umoria PROPERTY VS_DEBUGGER_WORKING_DIRECTORY "$<TARGET_FILE_DIR:umoria>")
+    add_custom_command(TARGET umoria POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_CURRENT_BINARY_DIR}/${data_dir}"
+            "$<TARGET_FILE_DIR:umoria>/data"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CMAKE_CURRENT_BINARY_DIR}/${build_dir}/LICENSE"
+            "$<TARGET_FILE_DIR:umoria>/LICENSE"
+        VERBATIM
+    )
     target_compile_options(umoria PRIVATE /W4 /WX /permissive- /w14242 /w14254 /w14287 /w14826)
 elseif (CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(umoria PRIVATE
@@ -211,7 +219,6 @@ elseif (CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
 else ()
     message(FATAL_ERROR "Strict warning flags are not configured for ${CMAKE_CXX_COMPILER_ID}.")
 endif ()
-
 
 #
 # Get around the fact that Visual Studio doesn't have ssize_t

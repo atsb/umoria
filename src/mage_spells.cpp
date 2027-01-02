@@ -23,7 +23,7 @@
 
 #include "headers.h"
 
-// names based on spell_names[62] in data_player.cpp
+// names based on spell_names[63] in data_player.cpp
 enum class MageSpellId {
     MagicMissile = 1,
     DetectMonsters,
@@ -56,6 +56,7 @@ enum class MageSpellId {
     FireBall,
     WordOfDestruction,
     Genocide,
+    CreateLake,
 };
 
 static bool canReadSpells() {
@@ -208,6 +209,11 @@ static void castSpell(int spell_id) {
         case MageSpellId::Genocide:
             (void) spellGenocide();
             break;
+        case MageSpellId::CreateLake:
+            if (getDirectionWithMemory(CNIL, dir)) {
+                (void) spellCreateLake(py.pos, dir);
+            }
+            break;
         default:
             // All cases are handled, so this should never be reached!
             break;
@@ -252,9 +258,9 @@ void getAndCastMagicSpell() {
     } else {
         castSpell(choice + 1);
 
-        if (!game.player_free_turn && (py.flags.spells_worked & (1L << choice)) == 0) {
+        if (!game.player_free_turn && (py.flags.spells_worked & (uint32_t{1} << choice)) == 0) {
             py.misc.exp += magic_spell.exp_gain_for_learning << 2;
-            py.flags.spells_worked |= (1L << choice);
+            py.flags.spells_worked |= (uint32_t{1} << choice);
 
             displayCharacterExperience();
         }

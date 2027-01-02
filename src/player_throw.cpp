@@ -137,7 +137,7 @@ static void inventoryDropOrThrowItem(Coord_t coord, Inventory_t *item) {
     if (randomNumber(10) > 1) {
         for (int k = 0; !flag && k <= 9;) {
             if (coordInBounds(position)) {
-                if (dg.floor[position.y][position.x].feature_id <= MAX_OPEN_SPACE &&
+                if (tileIsOpenSpace(dg.floor[position.y][position.x].feature_id) &&
                     dg.floor[position.y][position.x].treasure_id == 0) {
                     flag = true;
                 }
@@ -220,7 +220,7 @@ void playerThrowItem() {
 
         Tile_t const &tile = dg.floor[coord.y][coord.x];
 
-        if (tile.feature_id <= MAX_OPEN_SPACE && !flag) {
+        if (tileIsOpenSpace(tile.feature_id) && !flag) {
             if (tile.creature_id > 1) {
                 flag = true;
 

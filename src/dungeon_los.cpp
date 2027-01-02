@@ -39,57 +39,156 @@
 // Returns true if no obstructions between two given points -RAK-
 // Matches VMS Moria 4.50 Pascal los() using VAX F_FLOAT arithmetic.
 bool los(Coord_t from, Coord_t to) {
-    int y1 = from.y;
-    int x1 = from.x;
-    int y2 = to.y;
-    int x2 = to.x;
+    int delta_x = to.x - from.x;
+    int delta_y = to.y - from.y;
 
-    int ty = y1 - y2;
-    int tx = x1 - x2;
-    bool flag = true;
-
-    if (ty != 0 || tx != 0) {
-        int stepy = (ty < 0) ? -1 : 1;
-        int stepx = (tx < 0) ? -1 : 1;
-
-        if (ty == 0) {
-            do {
-                x2 += stepx;
-                flag = (dg.floor[y2][x2].feature_id <= MAX_OPEN_SPACE);
-            } while (x1 != x2 && flag);
-        } else if (tx == 0) {
-            do {
-                y2 += stepy;
-                flag = (dg.floor[y2][x2].feature_id <= MAX_OPEN_SPACE);
-            } while (y1 != y2 && flag);
-        } else if (std::abs(ty) > std::abs(tx)) {
-            vax_float_t slp = vax_float_t::abs(vax_float_t(tx) / ty) * stepx;
-            vax_float_t tmp = x2;
-            do {
-                y2 += stepy;
-                tmp += slp;
-                int p1 = (tmp - 0.1).round();
-                int p2 = (tmp + 0.1).round();
-                if (dg.floor[y2][p1].feature_id > MAX_OPEN_SPACE && dg.floor[y2][p2].feature_id > MAX_OPEN_SPACE) {
-                    flag = false;
-                }
-            } while (y1 != y2 && flag);
-        } else {
-            vax_float_t slp = vax_float_t::abs(vax_float_t(ty) / tx) * stepy;
-            vax_float_t tmp = y2;
-            do {
-                x2 += stepx;
-                tmp += slp;
-                int p1 = (tmp - 0.1).round();
-                int p2 = (tmp + 0.1).round();
-                if (dg.floor[p1][x2].feature_id > MAX_OPEN_SPACE && dg.floor[p2][x2].feature_id > MAX_OPEN_SPACE) {
-                    flag = false;
-                }
-            } while (x1 != x2 && flag);
-        }
+    // Adjacent?
+    if (delta_x < 2 && delta_x > -2 && delta_y < 2 && delta_y > -2) {
+        return true;
     }
 
-    return flag;
+    // Handle the cases where delta_x or delta_y == 0.
+    if (delta_x == 0) {
+        if (delta_y < 0) {
+            int tmp = from.y;
+            from.y = to.y;
+            to.y = tmp;
+        }
+
+        for (int yy = from.y + 1; yy < to.y; yy++) {
+            if (tileIsClosedSpace(dg.floor[yy][from.x].feature_id)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    if (delta_y == 0) {
+        if (delta_x < 0) {
+            int tmp = from.x;
+            from.x = to.x;
+            to.x = tmp;
+        }
+
+        for (int xx = from.x + 1; xx < to.x; xx++) {
+            if (tileIsClosedSpace(dg.floor[from.y][xx].feature_id)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    // Now, we've eliminated all the degenerate cases.
+    // In the computations below, dy (or dx) and m are multiplied by a scale factor,
+    // scale = abs(delta_x * delta_y * 2), so that we can use integer arithmetic.
+    {
+        int xx;         // x position
+        int yy;         // y position
+        int scale;      // above scale factor
+        int scale_half; // above scale factor / 2
+        int x_sign;     // sign of delta_x
+        int y_sign;     // sign of delta_y
+        int slope;      // slope or 1/slope of LOS
+
+        int delta_multiply = delta_x * delta_y;
+        scale_half = (int) std::abs((std::intmax_t) delta_multiply);
+        scale = scale_half << 1;
+        x_sign = delta_x < 0 ? -1 : 1;
+        y_sign = delta_y < 0 ? -1 : 1;
+
+        // Travel from one end of the line to the other, oriented along the longer axis.
+
+        auto abs_delta_x = (int) std::abs((std::intmax_t) delta_x);
+        auto abs_delta_y = (int) std::abs((std::intmax_t) delta_y);
+
+        if (abs_delta_x >= abs_delta_y) {
+            int dy; // "fractional" y position
+
+            // We start at the border between the first and second tiles, where
+            // the y offset = .5 * slope.  Remember the scale factor.
+            //
+            // We have:     slope = delta_y / delta_x * 2 * (delta_y * delta_x)
+            //                    = 2 * delta_y * delta_y.
+
+            dy = delta_y * delta_y;
+            slope = dy << 1;
+            xx = from.x + x_sign;
+
+            // Consider the special case where slope == 1.
+            if (dy == scale_half) {
+                yy = from.y + y_sign;
+                dy -= scale;
+            } else {
+                yy = from.y;
+            }
+
+            while ((to.x - xx) != 0) {
+                if (tileIsClosedSpace(dg.floor[yy][xx].feature_id)) {
+                    return false;
+                }
+
+                dy += slope;
+
+                if (dy < scale_half) {
+                    xx += x_sign;
+                } else if (dy > scale_half) {
+                    yy += y_sign;
+                    if (tileIsClosedSpace(dg.floor[yy][xx].feature_id)) {
+                        return false;
+                    }
+                    xx += x_sign;
+                    dy -= scale;
+                } else {
+                    // This is the case, dy == scale_half, where the LOS
+                    // exactly meets the corner of a tile.
+                    xx += x_sign;
+                    yy += y_sign;
+                    dy -= scale;
+                }
+            }
+            return true;
+        }
+
+        int dx; // "fractional" x position
+
+        dx = delta_x * delta_x;
+        slope = dx << 1;
+
+        yy = from.y + y_sign;
+
+        if (dx == scale_half) {
+            xx = from.x + x_sign;
+            dx -= scale;
+        } else {
+            xx = from.x;
+        }
+
+        while ((to.y - yy) != 0) {
+            if (tileIsClosedSpace(dg.floor[yy][xx].feature_id)) {
+                return false;
+            }
+
+            dx += slope;
+
+            if (dx < scale_half) {
+                yy += y_sign;
+            } else if (dx > scale_half) {
+                xx += x_sign;
+                if (tileIsClosedSpace(dg.floor[yy][xx].feature_id)) {
+                    return false;
+                }
+                yy += y_sign;
+                dx -= scale;
+            } else {
+                xx += x_sign;
+                yy += y_sign;
+                dx -= scale;
+            }
+        }
+        return true;
+    }
 }
 
 /*
@@ -403,7 +502,7 @@ static bool lookSee(Coord_t coord, bool &transparent) {
     }
 
     Tile_t const &tile = dg.floor[coord.y][coord.x];
-    transparent = tile.feature_id <= MAX_OPEN_SPACE;
+    transparent = tileIsOpenSpace(tile.feature_id);
 
     if (los_hack_no_query) {
         return false; // Don't look at a direct line of sight. A hack.
@@ -450,7 +549,7 @@ static bool lookSee(Coord_t coord, bool &transparent) {
             }
         }
 
-        if (((los_rocks_and_objects != 0) || (msg[0] != 0)) && tile.feature_id >= MIN_CLOSED_SPACE) {
+        if (((los_rocks_and_objects != 0) || (msg[0] != 0)) && tileIsClosedSpace(tile.feature_id)) {
             switch (tile.feature_id) {
                 case TILE_BOUNDARY_WALL:
                 case TILE_GRANITE_WALL:
