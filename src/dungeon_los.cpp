@@ -179,11 +179,16 @@ bool los(Coord_t from, Coord_t to) {
                 if (tileIsClosedSpace(dg.floor[yy][xx].feature_id)) {
                     return false;
                 }
-            } while (x1 != x2 && flag);
+                yy += y_sign;
+                dx -= scale;
+            } else {
+                xx += x_sign;
+                yy += y_sign;
+                dx -= scale;
+            }
         }
+        return true;
     }
-
-    return flag;
 }
 
 /*
